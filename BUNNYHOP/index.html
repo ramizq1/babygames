@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bunny Hop</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A5%95%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../_shared/shared.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Sky and hills (decoration only) -->
+  <div class="garden-bg" aria-hidden="true">
+    <div class="sun"></div>
+    <div id="clouds"></div>
+    <div class="hill a"></div>
+    <div class="hill b"></div>
+  </div>
+
+  <!-- The path (stage 1) or garden (stages 2-3). Tiles, carrots, the guide arrow and the bunny live here. -->
+  <main id="field" class="field" aria-hidden="true">
+    <div id="tiles"></div>
+    <div id="guide" class="guide"><div class="rot">
+      <svg viewBox="0 0 100 100"><path d="M50 10 88 52H63v36H37V52H12z" fill="#ff9f1c" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg>
+    </div></div>
+    <div id="hopper" class="hopper"></div>
+  </main>
+
+  <!-- Big picture of the key(s) to press. Clicking them works too. -->
+  <div class="keys-area" aria-hidden="true">
+    <div id="spaceKey" class="big-key space-key" data-code="Space"></div>
+    <div id="arrowKeys" class="arrow-keys">
+      <div class="big-key" data-code="ArrowUp"><svg viewBox="0 0 100 100"><path d="M50 14 86 52H62v34H38V52H14z"/></svg></div>
+      <div class="big-key" data-code="ArrowLeft"><svg viewBox="0 0 100 100"><path d="M50 14 86 52H62v34H38V52H14z"/></svg></div>
+      <div class="big-key" data-code="ArrowDown"><svg viewBox="0 0 100 100"><path d="M50 14 86 52H62v34H38V52H14z"/></svg></div>
+      <div class="big-key" data-code="ArrowRight"><svg viewBox="0 0 100 100"><path d="M50 14 86 52H62v34H38V52H14z"/></svg></div>
+    </div>
+  </div>
+
+  <script src="../_shared/shared.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

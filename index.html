@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baby Games</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%88%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="_shared/shared.css">
+  <style>
+    /* ---------- Sky background ---------- */
+    body { background: linear-gradient(180deg, #a9e4ff 0%, #d4f1ff 45%, #ffe6f2 100%); }
+    .sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+    .sun {
+      position: absolute; top: -9vmin; right: -9vmin; width: 36vmin; height: 36vmin; border-radius: 50%;
+      background: radial-gradient(circle, #fff6b8 0%, #ffe066 55%, rgba(255, 224, 102, 0) 72%);
+      animation: sun-breathe 8s ease-in-out infinite;
+    }
+    @keyframes sun-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    .cloud {
+      position: absolute; left: 0; width: var(--w); height: calc(var(--w) * .42);
+      border-radius: 999px; background: #fff;
+      box-shadow: 0 8px 0 rgba(150, 195, 230, .25);
+      animation: drift var(--t) linear infinite; animation-delay: var(--d);
+    }
+    .cloud::before, .cloud::after { content: ""; position: absolute; border-radius: 50%; background: #fff; }
+    .cloud::before { width: 52%; height: 120%; left: 14%; top: -55%; }
+    .cloud::after { width: 40%; height: 95%; right: 14%; top: -38%; }
+    @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+    .spark {
+      position: absolute; width: var(--s); height: var(--s); background: var(--col);
+      clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+      animation: bg-twinkle var(--t) ease-in-out infinite; animation-delay: var(--d);
+    }
+    .hills { position: absolute; left: 0; right: 0; bottom: 0; height: 20vh; }
+    .hill { position: absolute; bottom: -60%; border-radius: 50%; }
+    .h1 { left: -15%; width: 70%; height: 140%; background: #8ee4a1; }
+    .h2 { right: -20%; width: 80%; height: 160%; background: #7fd99a; }
+    .h3 { left: 30%; width: 60%; height: 110%; background: #a3edb3; }
+
+    /* ---------- Game cards ---------- */
+    .grid { position: fixed; inset: 0; display: grid; place-items: center; }
+    .cards {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap);
+      width: calc(var(--cols) * var(--card-w) + (var(--cols) - 1) * var(--gap));
+    }
+    .slot {
+      position: relative; width: var(--card-w); height: var(--card-h);
+      animation: slot-in .7s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i) * 90ms);
+    }
+    @keyframes slot-in { from { transform: scale(.3) translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* rainbow ring around today's suggested game */
+    @property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    .ring {
+      position: absolute; inset: calc(var(--card-w) * -.06); border-radius: calc(var(--card-w) * .19);
+      background: conic-gradient(from var(--a), #ff4d6d, #ffb703, #ffd23f, #06d6a0, #3a86ff, #8338ec, #ff4d6d);
+      filter: blur(5px); opacity: .85; animation: ring-spin 5s linear infinite;
+    }
+    @keyframes ring-spin { to { --a: 360deg; } }
+
+    .card {
+      --frame: calc(var(--card-w) * .035);
+      position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0;
+      border-radius: calc(var(--card-w) * .14); background: #fff;
+      box-shadow: 0 0 0 var(--frame) var(--c), 0 16px 0 rgba(0, 0, 0, .08), 0 22px 40px rgba(40, 60, 120, .18);
+      transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), box-shadow .25s;
+    }
+    .card-inner {
+      position: absolute; inset: var(--frame); overflow: hidden;
+      border-radius: calc(var(--card-w) * .11); background: var(--c);
+      display: grid; place-items: center;
+    }
+    .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .card .emoji {
+      display: none; font: calc(var(--card-h) * .55) / 1 var(--bg-emoji);
+      filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .12));
+    }
+    .card.noimg img { display: none; }
+    .card.noimg .emoji { display: block; animation: emoji-bob 2.6s ease-in-out infinite; }
+    @keyframes emoji-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6%) rotate(4deg); } }
+
+    /* highlighted card (keyboard or pointer) */
+    .card.hl {
+      transform: scale(1.06);
+      box-shadow: 0 0 0 var(--frame) var(--c), 0 0 0 calc(var(--frame) + 10px) #fff,
+        0 0 0 calc(var(--frame) + 20px) #ffd23f, 0 0 50px 24px rgba(255, 210, 63, .55), 0 22px 40px rgba(40, 60, 120, .2);
+    }
+    .card.bounce { animation: card-bounce .6s ease; }
+    @keyframes card-bounce {
+      0%, 100% { transform: translateY(0) scale(1.06); }
+      30% { transform: translateY(-16px) scale(1.1, 1.02); }
+      55% { transform: translateY(0) scale(1.1, .96); }
+      75% { transform: translateY(-6px) scale(1.06); }
+    }
+    .card.opening { animation: card-open .6s cubic-bezier(.34, 1.56, .64, 1) forwards !important; }
+    @keyframes card-open { 0% { transform: scale(1.06); } 40% { transform: scale(.9); } 100% { transform: scale(1.18); } }
+
+    /* stickers she earned in that game */
+    .stickers {
+      position: absolute; top: calc(var(--card-w) * -.09); right: calc(var(--card-w) * -.07);
+      display: flex; pointer-events: none; z-index: 2;
+    }
+    .stickers svg {
+      width: clamp(44px, calc(var(--card-w) * .26), 110px); height: clamp(44px, calc(var(--card-w) * .26), 110px);
+      margin-left: calc(var(--card-w) * -.1); overflow: visible;
+      filter: drop-shadow(0 4px 2px rgba(0, 0, 0, .25));
+      animation: sticker-in .6s cubic-bezier(.34, 1.56, .64, 1) both, sticker-sway 3s ease-in-out .6s infinite;
+    }
+    .stickers svg:first-child { margin-left: 0; }
+    .stickers svg:nth-child(2) { animation-delay: .1s, .8s; }
+    .stickers svg:nth-child(3) { animation-delay: .2s, 1s; }
+    @keyframes sticker-in { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1) rotate(12deg); } }
+    @keyframes sticker-sway { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(-4deg) scale(1.06); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cloud, .ring, .sun { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div class="sun"></div>
+    <div id="clouds"></div>
+    <div id="sparkles"></div>
+    <div class="hills"><i class="hill h1"></i><i class="hill h2"></i><i class="hill h3"></i></div>
+  </div>
+  <main id="grid" class="grid" aria-label="Games"></main>
+
+  <script src="games.js"></script>
+  <script src="_shared/shared.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    /* ---------------- CONFIG: easy to tweak ---------------- */
+    const HOME = {
+      greeting: name => `Hello ${name || 'friend'}! Pick a game!`,
+      idlePrompts: ['Pick a game!', 'Which game shall we play?', 'Click a picture to play!'],
+      suggest: title => `How about ${title}?`,
+      fallbackEmojis: ['🎈', '🐰', '🫧', '🎨', '🚂', '🐠', '⭐', '🦁', '🍎', '🎹', '🐮', '🌈'],
+      fallbackColors: ['#4cc3f5', '#ff70a6', '#ffb703', '#06d6a0', '#8338ec', '#fb5607'],
+      cardAspect: 1.12,      // card width / height
+      maxCardWidth: 520,     // px, so one or two games don't fill the whole screen
+      edgePadding: 84,       // px kept free around the cards (room for the mute button)
+      hoverSpeakDelay: 450,  // ms resting on a card before its name is spoken
+      clouds: 6,
+      sparkles: 18,
+    };
+
+    // Only show games that are built (ready: false hides a planned game).
+    const games = (typeof GAMES !== 'undefined' && Array.isArray(GAMES)) ? GAMES.filter(g => g && g.ready !== false) : [];
+    const grid = document.getElementById('grid');
+    const wrap = document.createElement('div');
+    wrap.className = 'cards';
+    grid.appendChild(wrap);
+
+    const cards = [];
+    const todayIndex = games.length ? dayNumber() % games.length : -1;
+    let hl = -1;           // highlighted card
+    let hoverIdx = -1;     // card under the pointer (with magnet)
+    let cols = 1;
+    let opening = false;
+    let hoverTimer = null;
+    let lastSpoken = { i: -1, t: 0 };
+
+    BG.init({
+      game: 'home',
+      onIdle: idlePrompt,
+      // Picking a game navigates away, so don't flash into fullscreen first.
+      fullscreenFilter: e => !(e.type === 'pointerdown' ? cardAt(e) : (e.key === 'Enter' || e.key === ' ')),
+    });
+
+    buildSky();
+    buildCards();
+    layout();
+    addEventListener('resize', layout);
+    focusCard(todayIndex >= 0 ? todayIndex : 0, 'init');
+    // Greet once the cards have finished popping in (so the pointing hand lands in the right place).
+    setTimeout(() => BG.buddySay(HOME.greeting(BG.name()), cards[todayIndex]), 800 + cards.length * 90);
+
+    /* ---------------- Building ---------------- */
+    function dayNumber() {
+      return Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+    }
+
+    function buildSky() {
+      const clouds = document.getElementById('clouds');
+      for (let i = 0; i < HOME.clouds; i++) {
+        const c = document.createElement('i');
+        c.className = 'cloud';
+        const t = 70 + Math.random() * 70;
+        c.style.cssText = `--w:${(9 + Math.random() * 12).toFixed(1)}vw;--t:${t.toFixed(0)}s;` +
+          `--d:${(-Math.random() * t).toFixed(0)}s;top:${(3 + Math.random() * 55).toFixed(1)}vh;` +
+          `opacity:${(0.75 + Math.random() * 0.25).toFixed(2)}`;
+        clouds.appendChild(c);
+      }
+      const sparkles = document.getElementById('sparkles');
+      const colors = ['#ffffff', '#fff3a3', '#ffd1e6', '#c9f2ff'];
+      for (let i = 0; i < HOME.sparkles; i++) {
+        const s = document.createElement('i');
+        s.className = 'spark';
+        s.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 80).toFixed(1)}%;` +
+          `--s:${(10 + Math.random() * 18).toFixed(0)}px;--t:${(2 + Math.random() * 2.5).toFixed(1)}s;` +
+          `--d:${(-Math.random() * 4).toFixed(1)}s;--col:${colors[i % colors.length]}`;
+        sparkles.appendChild(s);
+      }
+    }
+
+    function stickerSvg(i) {
+      return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="stk${i}" x1="0" y1="0" x2="0" y2="1">` +
+        `<stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ffaa00"/></linearGradient></defs>` +
+        `<polygon points="50,6 61.8,35.8 93.7,37.8 69,58.2 77,89.2 50,72 23,89.2 31,58.2 6.3,37.8 38.2,35.8" ` +
+        `fill="url(#stk${i})" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>` +
+        `<path d="M37 34l6-10" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/></svg>`;
+    }
+
+    function buildCards() {
+      games.forEach((g, i) => {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        slot.style.setProperty('--i', i);
+        if (i === todayIndex && games.length > 1) {
+          const ring = document.createElement('div');
+          ring.className = 'ring';
+          slot.appendChild(ring);
+        }
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'card';
+        card.tabIndex = -1;
+        card.setAttribute('aria-label', g.title || g.folder);
+        card.style.setProperty('--c', g.color || HOME.fallbackColors[i % HOME.fallbackColors.length]);
+
+        const inner = document.createElement('span');
+        inner.className = 'card-inner';
+        const emoji = document.createElement('span');
+        emoji.className = 'emoji';
+        emoji.textContent = g.emoji || HOME.fallbackEmojis[i % HOME.fallbackEmojis.length];
+        if (g.image) {
+          const img = new Image();
+          img.alt = '';
+          img.draggable = false;
+          img.onerror = () => card.classList.add('noimg');
+          img.src = g.image;
+          inner.appendChild(img);
+        } else {
+          card.classList.add('noimg');
+        }
+        inner.appendChild(emoji);
+        card.appendChild(inner);
+
+        const count = Math.min(BG.load(g.folder).stickers || 0, 3);
+        if (count) {
+          const st = document.createElement('div');
+          st.className = 'stickers';
+          let html = '';
+          for (let k = 0; k < count; k++) html += stickerSvg(i * 3 + k);
+          st.innerHTML = html;
+          card.appendChild(st);
+        }
+        slot.appendChild(card);
+        wrap.appendChild(slot);
+        cards.push(card);
+      });
+    }
+
+    /** Biggest cards that fit 1-12 games on screen without scrolling. */
+    function layout() {
+      const n = Math.max(cards.length, 1);
+      const pad = Math.min(HOME.edgePadding, innerHeight * 0.12);
+      const W = innerWidth - pad * 2;
+      const H = innerHeight - pad * 2;
+      const gap = Math.round(Math.min(48, Math.max(20, Math.min(innerWidth, innerHeight) * 0.04)));
+      let best = { w: 0, cols: 1 };
+      for (let c = 1; c <= n; c++) {
+        const rows = Math.ceil(n / c);
+        const w = Math.min((W - (c - 1) * gap) / c, ((H - (rows - 1) * gap) / rows) * HOME.cardAspect);
+        if (w > best.w + 0.5) best = { w, cols: c };
+      }
+      cols = best.cols;
+      const w = Math.floor(Math.min(best.w, HOME.maxCardWidth));
+      grid.style.setProperty('--card-w', w + 'px');
+      grid.style.setProperty('--card-h', Math.floor(w / HOME.cardAspect) + 'px');
+      grid.style.setProperty('--gap', gap + 'px');
+      grid.style.setProperty('--cols', cols);
+    }
+
+    /* ---------------- Highlight, speech, opening ---------------- */
+    function bounce(card) {
+      card.classList.remove('bounce');
+      void card.offsetWidth;
+      card.classList.add('bounce');
+    }
+
+    /** how: 'key' | 'hover' | 'init' */
+    function focusCard(i, how) {
+      if (i < 0 || i >= cards.length) return;
+      if (hl !== i) {
+        if (hl >= 0) cards[hl].classList.remove('hl');
+        hl = i;
+        cards[i].classList.add('hl');
+      }
+      if (how === 'init') return;
+      bounce(cards[i]);
+      BG.sfx.note(i);
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => sayTitle(i), how === 'hover' ? HOME.hoverSpeakDelay : 120);
+    }
+
+    function sayTitle(i) {
+      if (opening || BG.isPaused()) return;
+      const now = Date.now();
+      if (lastSpoken.i === i && now - lastSpoken.t < 4000) return;
+      lastSpoken = { i, t: now };
+      BG.speak(games[i].title);
+    }
+
+    function openGame(i) {
+      if (opening || i < 0 || !games[i]) return;
+      opening = true;
+      focusCard(i, 'init');
+      clearTimeout(hoverTimer);
+      const card = cards[i];
+      const r = card.getBoundingClientRect();
+      card.classList.add('opening');
+      BG.sfx.pop();
+      BG.sfx.twinkle();
+      BG.confetti(r.left + r.width / 2, r.top + r.height / 2, 70);
+      let gone = false;
+      const go = () => { if (!gone) { gone = true; location.href = games[i].folder + '/index.html'; } };
+      Promise.all([BG.speak(games[i].title + '!'), new Promise(res => setTimeout(res, 900))]).then(go);
+      setTimeout(go, 3500); // in case speech never finishes
+    }
+
+    function idlePrompt() {
+      if (opening || !cards.length) return;
+      const target = cards[todayIndex] || cards[hl] || cards[0];
+      const text = Math.random() < 0.5 ? HOME.suggest(games[todayIndex].title) : HOME.idlePrompts[Math.floor(Math.random() * HOME.idlePrompts.length)];
+      BG.buddySay(text, target);
+    }
+
+    /* ---------------- Input ---------------- */
+    function ignored(target) {
+      return !!(target && target.closest && target.closest('.bg-mute, .bg-panel-backdrop, .bg-parentbar, .bg-bye'));
+    }
+    function cardAt(e) {
+      if (ignored(e.target)) return null;
+      return BG.nearest(e.clientX, e.clientY, cards);
+    }
+
+    // Pointer: hovering highlights the nearest card (magnet), a press opens it.
+    addEventListener('pointermove', e => {
+      if (opening || BG.isPaused()) return;
+      const c = cardAt(e);
+      const i = c ? cards.indexOf(c) : -1;
+      if (i === hoverIdx) return;
+      hoverIdx = i;
+      if (i >= 0) focusCard(i, 'hover');
+      else clearTimeout(hoverTimer);
+    });
+    document.addEventListener('pointerdown', e => {
+      if (opening || BG.isPaused() || e.button > 0) return;
+      if (ignored(e.target)) return;
+      const c = cardAt(e);
+      if (c) { openGame(cards.indexOf(c)); return; }
+      // Clicked the sky: a little sparkle so every click does something.
+      BG.sfx.twinkle();
+      BG.confetti(e.clientX, e.clientY, 14);
+    });
+
+    // Keyboard: arrows move the highlight, Enter or Space opens the game.
+    addEventListener('keydown', e => {
+      if (opening || BG.isPaused() || !cards.length || e.repeat) return;
+      switch (e.key) {
+        case 'ArrowLeft': move(-1); break;
+        case 'ArrowRight': move(1); break;
+        case 'ArrowUp': move(-cols); break;
+        case 'ArrowDown': move(cols); break;
+        case 'Enter':
+        case ' ': openGame(hl); break;
+        case 'Escape': break;
+        default:
+          // Any other key: a happy note and the highlighted card hops.
+          BG.sfx.note(Math.floor(Math.random() * 10));
+          bounce(cards[hl]);
+      }
+    });
+
+    function move(d) {
+      let n = hl + d;
+      if (Math.abs(d) === cols && cols > 1 && n >= cards.length && Math.floor(hl / cols) < Math.floor((cards.length - 1) / cols)) {
+        n = cards.length - 1; // down into a shorter last row
+      }
+      if (n < 0 || n >= cards.length || (Math.abs(d) === 1 && Math.floor(n / cols) !== Math.floor(hl / cols))) {
+        BG.sfx.boing(); // edge: a soft bump, nothing wrong
+        BG.wiggle(cards[hl]);
+        return;
+      }
+      focusCard(n, 'key');
+    }
+
+    // Coming back with the browser's back/forward cache: make the cards clickable again.
+    addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      opening = false;
+      cards.forEach(c => c.classList.remove('opening'));
+    });
+  })();
+  </script>
+</body>
+</html>

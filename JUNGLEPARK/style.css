@@ -1,0 +1,233 @@
+/* Jungle Park styles. Shared bits (cursor, buddy, panel, scorecard) come from ../_shared/shared.css */
+
+body { background: #cfe7fb; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Meenu's face photo, moved over her head every frame by js/meenu.js */
+.face {
+  position: fixed; left: 0; top: 0; z-index: 10;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px #2a1c15, 0 2px 6px rgba(0, 0, 0, .25);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, height, opacity;
+}
+
+/* Bubbles above things to play on */
+.markers { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+.marker {
+  position: absolute; left: 0; top: 0;
+  width: var(--size, 74px); height: var(--size, 74px);
+  pointer-events: auto; transform-origin: 50% 100%;
+}
+.marker-in {
+  width: 100%; height: 100%; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, .92);
+  border: 4px solid #fff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .25), 0 0 0 3px rgba(255, 210, 63, .0);
+  font: calc(var(--size, 74px) * .55) / 1 var(--bg-emoji);
+  animation: marker-bob 1.8s ease-in-out infinite;
+  transition: box-shadow .3s;
+}
+.marker-in svg { width: 72%; height: 72%; }
+.marker::after { /* little pointer under the bubble */
+  content: ""; position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%);
+  border: 9px solid transparent; border-top-color: rgba(255, 255, 255, .92);
+}
+.marker.near .marker-in { box-shadow: 0 6px 14px rgba(0, 0, 0, .25), 0 0 0 6px #ffd23f, 0 0 26px 10px rgba(255, 210, 63, .7); }
+@keyframes marker-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+/* The Jungle Park sign pops up on arrival */
+.welcome {
+  position: fixed; top: 4vh; left: 50%; z-index: 30;
+  transform: translateX(-50%) scale(0); opacity: 0;
+  pointer-events: none;
+}
+.welcome img { height: min(34vh, 300px); border-radius: 24px; border: 6px solid #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
+.welcome.show { animation: welcome 4.5s cubic-bezier(.34, 1.56, .64, 1) forwards; }
+@keyframes welcome {
+  0% { transform: translateX(-50%) scale(.2) rotate(-8deg); opacity: 0; }
+  12% { transform: translateX(-50%) scale(1.06) rotate(2deg); opacity: 1; }
+  20% { transform: translateX(-50%) scale(1) rotate(0); }
+  85% { transform: translateX(-50%) scale(1); opacity: 1; }
+  100% { transform: translateX(-50%) scale(.8) translateY(-30px); opacity: 0; }
+}
+
+.nogl {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 30px;
+  background: #fff; color: #333; font: 600 22px / 1.4 "Segoe UI", system-ui, sans-serif; text-align: center;
+}
+.nogl[hidden] { display: none; }
+
+/* Eyes button: switch between park view and Meenu's view (V key does the same) */
+.view-btn {
+  position: fixed; top: 12px; right: 84px; z-index: 5000;
+  width: 66px; height: 66px; padding: 0; border: 4px solid #fff; border-radius: 50%;
+  display: grid; place-items: center;
+  background: linear-gradient(#e9fbe9, #b9ecc4); color: #234;
+  box-shadow: 0 5px 0 #6fbf86, 0 8px 16px rgba(0, 0, 0, .18);
+  font: 34px / 1 var(--bg-emoji);
+  transition: transform .15s ease;
+}
+.view-btn:hover { transform: scale(1.08) rotate(-4deg); }
+.view-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #6fbf86, 0 4px 8px rgba(0, 0, 0, .18); }
+.view-btn.pov { background: linear-gradient(#e3f1ff, #b3d6ff); box-shadow: 0 5px 0 #6c9fd6, 0 8px 16px rgba(0, 0, 0, .18); }
+
+/* Which key to press: a pop-up at the top with a keycap that keeps pressing itself */
+.key-prompt {
+  position: fixed; left: 50%; top: 14px; z-index: 4000;
+  transform: translate(-50%, -160%); opacity: 0;
+  transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), opacity .25s;
+  display: flex; align-items: center; gap: 18px;
+  max-width: calc(100vw - 32px); padding: 12px 26px 16px 16px;
+  background: rgba(255, 255, 255, .96); border: 5px solid #fff; border-radius: 28px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, .08), 0 14px 30px rgba(0, 0, 0, .25);
+  font: 800 30px / 1.15 var(--bg-font); color: #3a3a5a;
+  cursor: pointer; user-select: none; pointer-events: none;
+}
+.key-prompt.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.kc-row { display: flex; gap: 8px; flex: none; }
+.kc {
+  display: grid; place-items: center; min-width: 72px; height: 72px; padding: 0 10px; box-sizing: border-box;
+  border-radius: 16px; background: linear-gradient(#ffffff, #e9edf3); border: 3px solid #c9d1dc;
+  box-shadow: 0 7px 0 #9aa6b6; font: 900 34px / 1 var(--bg-font); color: #2d3a4f;
+  animation: kc-press 1.1s ease-in-out infinite;
+}
+.kc-space { min-width: 180px; font-size: 24px; letter-spacing: 2px; }
+.kc-wait { animation: kc-wait 1.6s ease-in-out infinite; background: #fff6d6; border-color: #ffd23f; box-shadow: 0 7px 0 #e6b800; font-family: var(--bg-emoji); }
+.kc-row .kc + .kc { animation-delay: .55s; }
+@keyframes kc-press { 0%, 60%, 100% { transform: translateY(0); box-shadow: 0 7px 0 #9aa6b6; } 30% { transform: translateY(6px); box-shadow: 0 1px 0 #9aa6b6; } }
+@keyframes kc-wait { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.key-prompt.hit .kc { animation: kc-hit .3s ease-out; background: linear-gradient(#fff3b0, #ffd23f); border-color: #f2b705; }
+@keyframes kc-hit { 0% { transform: translateY(7px) scale(.94); box-shadow: 0 0 0 #9aa6b6; } 100% { transform: translateY(0) scale(1); } }
+@media (max-width: 700px) { .key-prompt { font-size: 22px; gap: 10px; } .kc { min-width: 54px; height: 54px; font-size: 26px; } .kc-space { min-width: 120px; font-size: 18px; } }
+
+/* Someone else is on it: the bubble fades and shows a little timer */
+.marker.busy .marker-in { opacity: .6; filter: grayscale(.4); }
+.marker.busy::before { content: '⏳'; position: absolute; right: -6px; top: -6px; z-index: 1; font: 24px / 1 var(--bg-emoji); }
+
+/* Sun / moon button: morning -> day -> sunset -> night (T key does the same) */
+.tod-btn {
+  position: fixed; top: 12px; right: 160px; z-index: 5000;
+  width: 66px; height: 66px; padding: 0; border: 4px solid #fff; border-radius: 50%;
+  display: grid; place-items: center;
+  background: linear-gradient(#fff8d6, #ffe27a); color: #234;
+  box-shadow: 0 5px 0 #e6b800, 0 8px 16px rgba(0, 0, 0, .18);
+  font: 34px / 1 var(--bg-emoji);
+  transition: transform .15s ease, background .6s;
+}
+.tod-btn:hover { transform: scale(1.08) rotate(6deg); }
+.tod-btn:active { transform: translateY(4px); }
+.tod-btn[data-time="morning"] { background: linear-gradient(#ffe7d1, #ffc59a); box-shadow: 0 5px 0 #e3955c, 0 8px 16px rgba(0, 0, 0, .18); }
+.tod-btn[data-time="sunset"] { background: linear-gradient(#ffd1b8, #ff9f6e); box-shadow: 0 5px 0 #d96f3d, 0 8px 16px rgba(0, 0, 0, .18); }
+.tod-btn[data-time="night"] { background: linear-gradient(#3a4a8c, #1f2e5c); box-shadow: 0 5px 0 #121b3a, 0 8px 16px rgba(0, 0, 0, .3); }
+.kc-arrows { min-width: 56px; height: 56px; font-size: 26px; animation-name: kc-wiggle; }
+.kc-row .kc-arrows:nth-child(2) { animation-delay: .3s; }
+.kc-row .kc-arrows:nth-child(3) { animation-delay: .6s; }
+@keyframes kc-wiggle { 0%, 70%, 100% { transform: translateY(0); } 35% { transform: translateY(-5px); } }
+
+/* A treat (or a medal) pops up over her head */
+.treat-pop { position: fixed; z-index: 3500; transform: translate(-50%, -50%); font: 64px / 1 var(--bg-emoji); pointer-events: none; animation: treat-pop 1.8s ease-out forwards; }
+@keyframes treat-pop { 0% { transform: translate(-50%, -20%) scale(.2); opacity: 0; } 20% { transform: translate(-50%, -60%) scale(1.25); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -160%) scale(.9); opacity: 0; } }
+
+/* The race: progress bars at the top and a big countdown */
+.race-hud { position: fixed; left: 50%; top: 12px; z-index: 3900; transform: translate(-50%, -160%); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+  width: min(460px, calc(100vw - 32px)); padding: 10px 18px 12px; background: rgba(255, 255, 255, .95); border: 4px solid #fff; border-radius: 22px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .22); font: 800 18px / 1.2 var(--bg-font); color: #3a3a5a; pointer-events: none; }
+.race-hud.show { transform: translate(-50%, 0); }
+.rh-title { text-align: center; margin-bottom: 6px; }
+.rh-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.rh-name { width: 80px; text-align: right; font-size: 16px; }
+.rh-bar { flex: 1; height: 16px; border-radius: 8px; background: #eceff1; overflow: hidden; }
+.rh-fill { height: 100%; width: 0; border-radius: 8px; background: #2e9e5b; transition: width .2s linear; }
+.rh-track { text-align: center; font-size: 14px; color: #6b6b85; margin-top: 4px; }
+.race-count { position: fixed; left: 50%; top: 38%; z-index: 3900; transform: translate(-50%, -50%) scale(0); font: 900 160px / 1 var(--bg-font); color: #ffd23f;
+  -webkit-text-stroke: 6px #fff; text-shadow: 0 10px 30px rgba(0, 0, 0, .35); pointer-events: none; opacity: 0; }
+.race-count.show { animation: race-count .9s ease-out forwards; }
+@keyframes race-count { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+
+/* A cat says hello */
+.meow-pop { position: fixed; z-index: 3400; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: 14px; background: #fff; border: 3px solid #ffd23f;
+  font: 800 20px / 1.2 var(--bg-font); color: #6b4e00; white-space: nowrap; pointer-events: none; animation: meow-pop 1.5s ease-out forwards; }
+@keyframes meow-pop { 0% { transform: translate(-50%, -60%) scale(.3); opacity: 0; } 15% { transform: translate(-50%, -110%) scale(1.1); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -190%) scale(1); opacity: 0; } }
+
+/* The shop (js/shop.js): a menu of treats along the bottom, the shopkeeper's speech bubble, coins */
+.shop-menu { position: fixed; left: 50%; bottom: 10px; width: max-content; z-index: 3800; transform: translate(-50%, 160%); opacity: 0;
+  transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), opacity .25s; max-width: calc(100vw - 32px);
+  padding: 6px 12px 10px; background: rgba(255, 255, 255, .92); border: 4px solid #fff; border-radius: 26px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .22); pointer-events: none; }
+.shop-menu.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.shop-menu-title { text-align: center; font: 800 19px / 1.2 var(--bg-font); color: #ef476f; margin-bottom: 10px; }
+.shop-cards { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; }
+.shop-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 80px; padding: 5px 3px 6px;
+  border: 4px solid color-mix(in srgb, var(--card, #ffca3a) 55%, #fff); border-radius: 18px; background: #fff; cursor: pointer;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--card, #ffca3a) 70%, #000 10%); font: 700 12px / 1.1 var(--bg-font); color: #3a3a5a;
+  transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s, opacity .2s; }
+.shop-card .sc-emoji { font: 32px / 1.1 var(--bg-emoji); }
+.shop-card .sc-name { min-height: 2.2em; display: flex; align-items: center; text-align: center; }
+.shop-card .sc-price { display: flex; gap: 3px; margin-top: 2px; }
+.shop-card.on { transform: translateY(-8px) scale(1.12); border-color: #ffd23f; background: #fffbe6; z-index: 1;
+  box-shadow: 0 7px 0 #e6b800, 0 10px 18px rgba(0, 0, 0, .2); }
+.shop-card.pick .sc-emoji { animation: sc-pick .45s ease-out; }
+@keyframes sc-pick { 0% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-8deg); } 100% { transform: scale(1); } }
+.shop-menu.busy .shop-card:not(.on) { opacity: .45; }
+/* while the shopkeeper hands it over, the camera comes in close and the menu slides out of the way (js/shop.js closeUp) */
+.shop-menu.show.closeup { transform: translate(-50%, 160%); opacity: 0; pointer-events: none; }
+.coin { display: inline-block; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box;
+  background: radial-gradient(circle at 35% 35%, #fff3b0 0 18%, #ffd84d 20% 62%, #e0a100 64%); border: 2px solid #c98a00; }
+.keeper-bubble { position: fixed; z-index: 3700; transform: translate(-50%, -100%) scale(.6); opacity: 0; pointer-events: none;
+  max-width: 260px; padding: 10px 16px; background: #fff; border: 4px solid #ef476f; border-radius: 20px;
+  font: 800 19px / 1.2 var(--bg-font); color: #3a3a5a; text-align: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .2);
+  transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), opacity .2s; }
+.keeper-bubble::after { content: ''; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%);
+  border: 10px solid transparent; border-top: 12px solid #ef476f; border-bottom: 0; }
+.keeper-bubble.show { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+.coin-count { position: fixed; z-index: 3600; transform: translate(-50%, -50%); pointer-events: none;
+  font: 900 54px / 1 var(--bg-font); color: #ffd23f; -webkit-text-stroke: 3px #b47800; text-shadow: 0 4px 0 rgba(0, 0, 0, .2);
+  animation: coin-count 1.3s ease-out forwards; }
+@keyframes coin-count { 0% { transform: translate(-50%, -20%) scale(.3); opacity: 0; } 20% { transform: translate(-50%, -60%) scale(1.3); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -140%) scale(1); opacity: 0; } }
+.kc-heart { font-family: var(--bg-emoji); background: linear-gradient(#ffe3ee, #ffc2d8); border-color: #ff8fb3; box-shadow: 0 7px 0 #e0608a; }
+/* prices in stars, and the cards she doesn't have enough stars for yet */
+.pstar { font: normal 15px / 1 var(--bg-emoji); }
+.shop-card.poor { filter: grayscale(.75); opacity: .55; }
+.shop-card.poor.on { opacity: .8; }
+.shop-card.no { animation: sc-no .45s ease-out; }
+@keyframes sc-no { 20% { translate: -7px 0; } 40% { translate: 7px 0; } 60% { translate: -5px 0; } 80% { translate: 4px 0; } }
+/* Paying at the shop takes stars off her score (the shared ⭐ pill, top left): it dips as each one
+   flies out, and wiggles when she hasn't got enough */
+.bg-score.jp-spend { animation: jp-spend .3s ease-out; }
+.bg-score.jp-no { animation: jp-no .5s ease-out; }
+@keyframes jp-spend { 40% { transform: scale(.9); } }
+@keyframes jp-no { 20% { translate: -8px 0; } 40% { translate: 8px 0; } 60% { translate: -6px 0; } 80% { translate: 4px 0; } }
+.star-fly { position: fixed; z-index: 5100; pointer-events: none; font: 34px / 1 var(--bg-emoji); transform: translate(-50%, -50%);
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .25)); }
+@media (max-width: 700px) { .shop-card { width: 70px; font-size: 11px; } .shop-card .sc-emoji { font-size: 30px; } .shop-menu-title { font-size: 18px; } }
+
+/* The flag game: three flags to choose from along the bottom (js/flags.js) */
+.flag-menu { position: fixed; left: 50%; bottom: 10px; width: max-content; max-width: calc(100vw - 32px); z-index: 3800;
+  transform: translate(-50%, 160%); opacity: 0; transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), opacity .25s;
+  padding: 8px 14px 10px; background: rgba(255, 255, 255, .93); border: 4px solid #fff; border-radius: 26px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .22); pointer-events: none; }
+.flag-menu.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.flag-title { text-align: center; font: 800 21px / 1.2 var(--bg-font); color: #1769aa; margin-bottom: 10px; }
+.flag-cards { display: flex; gap: 14px; justify-content: center; }
+.flag-card { display: flex; align-items: center; justify-content: center; width: clamp(92px, 22vw, 210px); aspect-ratio: 3 / 2;
+  padding: 6px; border: 5px solid #dfe7ef; border-radius: 16px; background: #f4f7fb; cursor: pointer; box-shadow: 0 6px 0 #b8c4d0;
+  transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s, opacity .25s, filter .25s; }
+.flag-card img { display: block; max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); pointer-events: none; }
+.flag-card.on { transform: translateY(-10px) scale(1.08); border-color: #ffd23f; background: #fffbe6; box-shadow: 0 10px 0 #e0a100, 0 0 0 6px rgba(255, 210, 63, .35); }
+.flag-card.wrong { filter: grayscale(1); opacity: .4; cursor: default; animation: sc-no .45s ease-out; }
+.flag-card.right { border-color: #4caf50; background: #eaffea; transform: translateY(-14px) scale(1.16);
+  box-shadow: 0 10px 0 #2e7d32, 0 0 0 8px rgba(76, 175, 80, .35); animation: flag-yay .6s ease-out; }
+.flag-menu.done .flag-card:not(.right) { opacity: .25; }
+@keyframes flag-yay { 40% { transform: translateY(-22px) scale(1.25) rotate(-3deg); } }
+.flag-hint { text-align: center; font: 700 13px / 1.2 var(--bg-font); color: #6b7a8a; margin-top: 8px; }
+@media (max-width: 700px) { .flag-title { font-size: 17px; } .flag-cards { gap: 8px; } .flag-menu { padding: 6px 8px 8px; } }
+/* The whiteboard game (js/whiteboard.js): the same cards, for pictures on white */
+.board-card { aspect-ratio: 4 / 3; background: #ffffff; }
+.board-card img { box-shadow: none; border-radius: 6px; }
+.board-card.on { background: #ffffff; }

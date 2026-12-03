@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4cc3f5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="Help Meenu swim through a colourful maze before the baby sharks catch her!">
+  <title>Meenu's Shark Maze</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%88%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="sea" aria-hidden="true"></div>
+
+  <div id="app">
+    <header id="hud">
+      <div class="hud-main">
+        <div class="who">
+          <div id="portraitWrap" class="portrait-wrap normal" role="img" aria-label="Meenu">
+            <canvas id="portrait" width="128" height="128"></canvas>
+          </div>
+          <div class="who-text">
+            <div class="name">Meenu</div>
+            <div id="hearts" class="hearts"></div>
+          </div>
+        </div>
+
+        <div id="levelBadge" class="level-badge">Level <span id="levelNum">1</span></div>
+
+        <div class="hud-buttons">
+          <button id="btnPause" class="round-btn" type="button" aria-label="Pause">
+            <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.6"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.6"/></svg>
+            <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.1-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>
+          </button>
+          <button id="btnMute" class="round-btn" type="button" aria-label="Turn sound off">
+            <svg class="ic-sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.6v4.8a1 1 0 0 0 1 1h3l4.4 3.7a1 1 0 0 0 1.6-.8V5.7a1 1 0 0 0-1.6-.8L7.5 8.6h-3a1 1 0 0 0-1 1z"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8M18.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <svg class="ic-mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.6v4.8a1 1 0 0 0 1 1h3l4.4 3.7a1 1 0 0 0 1.6-.8V5.7a1 1 0 0 0-1.6-.8L7.5 8.6h-3a1 1 0 0 0-1 1z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+          <button id="btnFull" class="round-btn" type="button" aria-label="Full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings">
+        <div class="setting shark-set">
+          <span class="set-label" title="Shark speed"><span class="set-icon" aria-hidden="true">🦈</span><span class="set-text">Shark speed</span></span>
+          <button class="step-btn minus" type="button" data-set="shark" data-step="-1" aria-label="Slower sharks">&minus;</button>
+          <div id="sharkMeter" class="meter" role="meter" aria-label="Shark speed" aria-valuemin="-5" aria-valuemax="5"></div>
+          <button class="step-btn plus" type="button" data-set="shark" data-step="1" aria-label="Faster sharks">+</button>
+        </div>
+        <div class="setting meenu-set">
+          <span class="set-label" title="Meenu speed"><span class="set-icon" aria-hidden="true">👧</span><span class="set-text">Meenu speed</span></span>
+          <button class="step-btn minus" type="button" data-set="meenu" data-step="-1" aria-label="Slower Meenu">&minus;</button>
+          <div id="meenuMeter" class="meter" role="meter" aria-label="Meenu speed" aria-valuemin="1" aria-valuemax="10"></div>
+          <button class="step-btn plus" type="button" data-set="meenu" data-step="1" aria-label="Faster Meenu">+</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game" aria-label="The maze: Meenu swims from START at the bottom to FINISH at the top"></canvas>
+      <div id="prompt" class="prompt hidden"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="power" class="power hidden" aria-live="polite"></div>
+      <div id="banner" class="banner" aria-hidden="true"></div>
+
+      <section id="ovStart" class="overlay" aria-labelledby="startTitle">
+        <div class="card">
+          <h1 id="startTitle" class="title"><span class="rainbow">Meenu's</span> <span class="rainbow">Shark Maze</span></h1>
+          <canvas id="hero" class="hero" aria-hidden="true"></canvas>
+          <p class="lead">Help <b class="pink">Meenu</b> swim from <b class="orange">START</b> to the <b class="pink">FINISH</b> at the top!</p>
+          <p class="sub">The baby sharks are playing in their little tank&hellip; but soon they swim out and chase her!</p>
+          <button id="btnPlay" class="big-btn" type="button">Play &#9654;</button>
+          <p id="controlsHint" class="hint"></p>
+          <p id="bestStart" class="best"></p>
+        </div>
+      </section>
+
+      <section id="ovWin" class="overlay win hidden" aria-labelledby="winTitle">
+        <div class="card">
+          <h2 id="winTitle" class="title-sm">Yay! Hooray!</h2>
+          <canvas id="winAvatar" class="ov-avatar" aria-hidden="true"></canvas>
+          <p class="lead">Meenu finished <b>Level <span id="winLevel">1</span></b>!</p>
+          <button id="btnNext" class="big-btn" type="button">Next level &#9654;</button>
+        </div>
+      </section>
+
+      <section id="ovOver" class="overlay hidden" aria-labelledby="overTitle">
+        <div class="card">
+          <h2 id="overTitle" class="title-sm">Oh no!</h2>
+          <canvas id="overAvatar" class="ov-avatar" aria-hidden="true"></canvas>
+          <p class="lead">The baby sharks caught Meenu.</p>
+          <p class="sub">You reached <b>Level <span id="overLevel">1</span></b> &middot; Best: <b>Level <span id="overBest">1</span></b></p>
+          <button id="btnAgain" class="big-btn" type="button">Play again &#8635;</button>
+        </div>
+      </section>
+
+      <section id="ovPause" class="overlay hidden" aria-labelledby="pauseTitle">
+        <div class="card">
+          <h2 id="pauseTitle" class="title-sm blue">Paused</h2>
+          <p class="sub">Take a little break!</p>
+          <button id="btnResume" class="big-btn" type="button">Keep swimming &#9654;</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="dpad" class="dpad" aria-hidden="true">
+      <span class="pad-btn up" data-dir="0"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 9.2h-5.2v7.8H8.7v-7.8H3.5z"/></svg></span>
+      <span class="pad-btn right" data-dir="1"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 9.2h-5.2v7.8H8.7v-7.8H3.5z"/></svg></span>
+      <span class="pad-btn down" data-dir="2"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 9.2h-5.2v7.8H8.7v-7.8H3.5z"/></svg></span>
+      <span class="pad-btn left" data-dir="3"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 9.2h-5.2v7.8H8.7v-7.8H3.5z"/></svg></span>
+      <span class="pad-mid"></span>
+    </div>
+  </div>
+
+  <script src="js/maze.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

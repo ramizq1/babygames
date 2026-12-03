@@ -1,0 +1,75 @@
+/* Animal Homes styles. Shared bits (cursor, buddy, panel) come from ../_shared/shared.css */
+
+body { background: #cdeeff; }
+
+/* ---------- Farm background ---------- */
+.farm {
+  position: fixed; inset: 0; overflow: hidden;
+  background: linear-gradient(180deg, #a9e4ff 0%, #d9f4ff 45%, #e6f7d4 60%, #c7ecaf 100%);
+}
+.sun {
+  position: absolute; top: -8vmin; right: -8vmin; width: 32vmin; height: 32vmin; border-radius: 50%;
+  background: radial-gradient(circle, #fff6b8 0%, #ffe066 55%, rgba(255, 224, 102, 0) 72%);
+}
+.cloud {
+  position: absolute; left: 0; width: var(--w); height: calc(var(--w) * .42);
+  border-radius: 999px; background: #fff; opacity: .9;
+  animation: drift var(--t) linear infinite; animation-delay: var(--d);
+}
+.cloud::before, .cloud::after { content: ""; position: absolute; border-radius: 50%; background: #fff; }
+.cloud::before { width: 52%; height: 120%; left: 14%; top: -55%; }
+.cloud::after { width: 40%; height: 95%; right: 14%; top: -38%; }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+.hill { position: absolute; border-radius: 50%; }
+.hill.a { left: -25%; width: 80%; bottom: -30vh; height: 70vh; background: #a6e39a; }
+.hill.b { right: -25%; width: 85%; bottom: -34vh; height: 72vh; background: #95db88; }
+
+/* ---------- Rows ---------- */
+.play { position: fixed; inset: 0; }
+.row { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: var(--gap, 40px); }
+.items { top: var(--items-top); height: var(--s); }
+.targets { top: var(--targets-top); height: var(--t); }
+
+/* things to move */
+.item {
+  position: relative; flex: none; width: var(--s); height: var(--s);
+  display: grid; place-items: center;
+  font: calc(var(--s) * .8) / 1 var(--bg-emoji);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .85) 0 55%, rgba(255, 255, 255, 0) 70%);
+  animation: item-in .5s cubic-bezier(.34, 1.56, .64, 1) both;
+  touch-action: none;
+  z-index: 2;
+}
+.item svg { width: 78%; height: 78%; overflow: visible; filter: drop-shadow(0 4px 2px rgba(0, 0, 0, .15)); }
+@keyframes item-in { from { transform: scale(0) rotate(-20deg); } to { transform: scale(1); } }
+.item.asked { animation: asked 1.2s ease-in-out infinite; }
+@keyframes asked { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-8%) rotate(-5deg); } 75% { transform: translateY(-4%) rotate(5deg); } }
+.item.lifted { animation: none; z-index: 30; filter: drop-shadow(0 16px 12px rgba(0, 0, 0, .25)); }
+.item.selected { animation: none; transform: scale(1.15); box-shadow: 0 0 0 6px #fff, 0 0 0 12px #ffd23f, 0 0 30px 12px rgba(255, 210, 63, .7); }
+.item.moving { transition: transform .4s ease-in-out; }
+.item.placed { visibility: hidden; }
+
+/* homes and boxes */
+.target {
+  position: relative; flex: none; width: var(--t); height: var(--t);
+  display: grid; place-items: end center;
+  border-radius: 24px;
+  transition: transform .2s cubic-bezier(.34, 1.56, .64, 1);
+  animation: item-in .5s .15s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+.target > svg { width: 100%; height: 80%; overflow: visible; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .15)); }
+.target.hover { transform: scale(1.1); }
+.target.bump { animation: bump .5s ease; }
+@keyframes bump { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.residents {
+  position: absolute; left: 0; right: 0; bottom: 6%;
+  display: flex; justify-content: center; align-items: flex-end; gap: 2%;
+  font: calc(var(--t) * .34) / 1 var(--bg-emoji);
+  pointer-events: none;
+}
+.residents > * { animation: settle .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+.residents svg { width: calc(var(--t) * .26); height: calc(var(--t) * .26); }
+.residents .happy { animation: settle .5s cubic-bezier(.34, 1.56, .64, 1) both, happy 1s ease-in-out .5s 3; }
+@keyframes settle { from { transform: translateY(-60%) scale(1.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes happy { 50% { transform: translateY(-18%) rotate(8deg); } }

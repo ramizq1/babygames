@@ -1,0 +1,51 @@
+/* Animal Piano styles. Shared bits (cursor, keyboard, panel) come from ../_shared/shared.css */
+
+body { background: #fff7e6; }
+.bg {
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 210, 63, .25) 0 12%, transparent 30%),
+    radial-gradient(circle at 80% 25%, rgba(255, 112, 166, .2) 0 10%, transparent 28%),
+    linear-gradient(180deg, #fff7e6 0%, #ffeef6 60%, #e9f3ff 100%);
+}
+
+/* ---------- The big animal / note ---------- */
+.stage { position: fixed; left: 0; right: 0; top: 70px; height: var(--stage-h, 40vh); display: grid; place-items: center; pointer-events: none; }
+.show { display: flex; align-items: center; gap: 4vw; opacity: 0; }
+.show.pop { animation: show-pop .9s cubic-bezier(.34, 1.56, .64, 1) forwards; }
+@keyframes show-pop {
+  0% { transform: scale(.2) translateY(30%); opacity: 0; }
+  40% { transform: scale(1.12) translateY(-4%); opacity: 1; }
+  60% { transform: scale(.96); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.show-letter {
+  font: 900 calc(var(--stage-h, 40vh) * .62) / 1 var(--bg-font);
+  color: var(--c, #ff4d6d); -webkit-text-stroke: .03em #fff;
+  text-shadow: 0 .05em 0 rgba(0, 0, 0, .12);
+}
+.show-pic { font: calc(var(--stage-h, 40vh) * .7) / 1 var(--bg-emoji); display: inline-block; }
+.show.pop .show-pic { animation: wobble .6s ease-in-out .5s 2; }
+@keyframes wobble { 25% { transform: rotate(-10deg) scale(1.05); } 75% { transform: rotate(10deg) scale(1.05); } }
+
+/* ---------- Song button ---------- */
+.song-btn {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 5000;
+  width: 96px; height: 96px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 52px / 1 var(--bg-emoji);
+  background: linear-gradient(#fff, #ffeaf4); border: 5px solid #fff;
+  box-shadow: 0 0 0 4px #ff70a6, 0 8px 18px rgba(0, 0, 0, .15);
+  animation: song-bob 2.4s ease-in-out infinite;
+}
+@keyframes song-bob { 50% { transform: translateX(-50%) translateY(-6px) rotate(-6deg); } }
+.song-btn.on { box-shadow: 0 0 0 4px #ffd23f, 0 0 30px 12px rgba(255, 210, 63, .7); }
+
+/* ---------- Keyboard (built by BG.keyboard): animals on letters, notes on numbers ---------- */
+.keyboard { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); }
+.keyboard .bg-key { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0; line-height: 1; }
+.keyboard .em { font: calc(var(--u) * .5) / 1 var(--bg-emoji); }
+.keyboard .lt { font: 800 calc(var(--u) * .24) / 1 var(--bg-font); opacity: .75; margin-top: calc(var(--u) * .04); }
+.keyboard .note { background: var(--nc); color: #fff; border-color: rgba(255, 255, 255, .9); box-shadow: 0 3px 0 rgba(0, 0, 0, .15); }
+.keyboard .note .em { font-family: var(--bg-font); font-weight: 900; font-size: calc(var(--u) * .42); }
+.keyboard .note .lt { opacity: .9; }

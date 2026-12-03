@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jungle Park</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B4%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../_shared/shared.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The 3D park -->
+  <canvas id="view" aria-label="Jungle Park"></canvas>
+
+  <!-- Meenu's face (her photo), placed over her head every frame -->
+  <img id="face" class="face" alt="" draggable="false">
+
+  <!-- Floating bubbles above things she can play on -->
+  <div id="markers" class="markers" aria-hidden="true"></div>
+
+  <!-- The park sign pops up when she walks in -->
+  <div id="welcome" class="welcome" aria-hidden="true"><img src="assets/images/logo.png" alt=""></div>
+
+  <!-- Shown only if this browser can't do 3D -->
+  <div id="nogl" class="nogl" hidden>This game needs 3D graphics (WebGL). Please open it in Chrome or Edge.</div>
+
+  <script src="../_shared/shared.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/meenu.js"></script>
+  <script src="js/activities.js"></script>
+  <script src="js/kids.js"></script>
+  <script src="js/daytime.js"></script>
+  <script src="js/race.js"></script>
+  <script src="js/cats.js"></script>
+  <script src="js/ball.js"></script>
+  <script src="js/car.js"></script>
+  <script src="js/blocks.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/globe.js"></script>
+  <script src="js/flagpics.js"></script>
+  <script src="js/flags.js"></script>
+  <script src="js/objectpics.js"></script>
+  <script src="js/whiteboard.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

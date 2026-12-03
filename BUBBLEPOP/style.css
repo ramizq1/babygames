@@ -1,0 +1,102 @@
+/* Bubble Pop styles. Shared bits (cursor, buddy, panel) come from ../_shared/shared.css */
+
+body { background: #7fd6f5; }
+
+/* ---------- Underwater background ---------- */
+.sea {
+  position: fixed; inset: 0; overflow: hidden;
+  background: linear-gradient(180deg, #d9f7ff 0%, #a6e6fb 35%, #6fcdf0 75%, #4fb6e6 100%);
+}
+.rays {
+  position: absolute; left: -30%; right: -30%; top: -20%; height: 120%;
+  background: repeating-linear-gradient(100deg, rgba(255, 255, 255, .16) 0 6%, rgba(255, 255, 255, 0) 6% 14%);
+  transform-origin: 50% 0;
+  animation: rays 14s ease-in-out infinite alternate;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+}
+@keyframes rays { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+#tiny i {
+  position: absolute; bottom: -20px; width: var(--s); height: var(--s); border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .12);
+  animation: tiny-rise var(--t) linear infinite; animation-delay: var(--d);
+}
+@keyframes tiny-rise { from { transform: translateY(0); } to { transform: translateY(-110vh); } }
+.sand {
+  position: absolute; left: -5%; right: -5%; bottom: -6vh; height: 16vh;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  background: linear-gradient(180deg, #ffe7a8, #f7d07a);
+  box-shadow: inset 0 8px 0 rgba(255, 255, 255, .35);
+}
+
+/* fish swimming by */
+.fish {
+  position: absolute; left: 0; top: var(--y);
+  font: var(--size) / 1 var(--bg-emoji); opacity: .8;
+  animation: swim var(--t) linear infinite; animation-delay: var(--d);
+}
+.fish.rtl { animation-name: swim-rtl; }
+@keyframes swim { from { transform: translateX(-15vw) scaleX(-1); } to { transform: translateX(115vw) scaleX(-1); } }
+@keyframes swim-rtl { from { transform: translateX(115vw); } to { transform: translateX(-15vw); } }
+
+/* seaweed swaying */
+.seaweed i {
+  position: absolute; bottom: 5vh; left: var(--x);
+  width: var(--w); height: var(--h);
+  border-radius: 50% 50% 20% 20% / 90% 90% 10% 10%;
+  background: linear-gradient(#6fdc9b, #2e9e5b);
+  transform-origin: 50% 100%; opacity: .85;
+  animation: sway var(--t) ease-in-out infinite alternate; animation-delay: var(--d);
+}
+@keyframes sway { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+
+/* treasure chest: a pearl for every few pops, opens when full */
+.chest { position: absolute; right: 5vw; bottom: 2.5vh; width: min(15vw, 150px); }
+.chest svg { width: 100%; overflow: visible; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, .2)); }
+.chest .lid { transform-box: fill-box; transform-origin: 0% 100%; transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
+.chest.open .lid { transform: rotate(-38deg) translateY(-6%); }
+.chest .treasure { opacity: 0; transition: opacity .4s; filter: drop-shadow(0 0 10px #ffd60a); }
+.chest.open .treasure { opacity: 1; }
+.chest .pearl { fill: rgba(255, 255, 255, .25); stroke: #fff; stroke-width: 2; }
+.chest .pearl.on { fill: #fff; filter: drop-shadow(0 0 4px #fff); }
+.chest.bump { animation: chest-bump .4s ease; }
+@keyframes chest-bump { 40% { transform: scale(1.1) rotate(-4deg); } }
+
+#game { position: fixed; inset: 0; width: 100%; height: 100%; }
+.target.letter { display: grid; place-items: center; color: #fff; font: 900 58px / 1 var(--bg-font); -webkit-text-stroke: 2px rgba(0, 0, 0, .15); }
+
+/* ---------- Level 4: the color to pop ---------- */
+.target {
+  position: fixed; top: 22px; left: 50%; z-index: 10;
+  width: 104px; height: 104px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff 0 12%, var(--c) 46%);
+  border: 7px solid #fff;
+  box-shadow: 0 0 0 6px var(--c), 0 10px 24px rgba(0, 0, 0, .2);
+  transform: translateX(-50%) scale(0);
+  transition: transform .5s cubic-bezier(.34, 1.56, .64, 1);
+  pointer-events: none;
+}
+.target.show { transform: translateX(-50%) scale(1); animation: target-pulse 1.4s ease-in-out .5s infinite; }
+@keyframes target-pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.12); }
+}
+
+/* ---------- Big number ---------- */
+.big-number {
+  position: fixed; left: 50%; top: 42%;
+  font: 900 min(34vh, 30vw) / 1 var(--bg-font);
+  color: var(--c, #ff70a6);
+  -webkit-text-stroke: .035em #fff;
+  text-shadow: 0 .06em 0 rgba(0, 0, 0, .15), 0 0 .3em rgba(255, 255, 255, .8);
+  pointer-events: none; opacity: 0;
+  transform: translate(-50%, -50%) scale(.2);
+}
+.big-number.show { animation: number-pop 1.8s cubic-bezier(.34, 1.56, .64, 1) forwards; }
+@keyframes number-pop {
+  0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
+  15% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+  26% { transform: translate(-50%, -50%) scale(1); }
+  75% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -60%) scale(.9); opacity: 0; }
+}

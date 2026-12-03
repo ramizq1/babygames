@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paint Splash</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A8%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../_shared/shared.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Colors on the left (keys 1-6, R for rainbow), brush and stamps on the right (keys 0, 7, 8, 9) -->
+  <aside id="colors" class="palette left" aria-hidden="true"></aside>
+  <main id="easel" class="easel">
+    <canvas id="paper" aria-label="Painting paper"></canvas>
+  </main>
+  <aside id="tools" class="palette right" aria-hidden="true"></aside>
+
+  <!-- The fat paintbrush cursor -->
+  <div id="brush" class="brush-cursor" aria-hidden="true"></div>
+
+  <script src="../_shared/shared.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

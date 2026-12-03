@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Letter Hunt</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B0%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../_shared/shared.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Sunny meadow (decoration only) -->
+  <div class="meadow" aria-hidden="true">
+    <div class="sun"></div>
+    <div id="clouds"></div>
+    <div class="hill a"></div>
+    <div class="hill b"></div>
+  </div>
+
+  <main id="stage" class="stage">
+    <!-- Bunny, the host (drawn by the shared library: BG.bunny) -->
+    <div id="bunny" class="bunny" aria-hidden="true"></div>
+
+    <!-- The letter to find, with a picture of its word. On success the letter turns into the picture. -->
+    <div id="card" class="card">
+      <div id="letter" class="letter" aria-live="polite"></div>
+      <div id="picture" class="picture" aria-hidden="true"></div>
+      <div id="reveal" class="reveal" aria-hidden="true"></div>
+      <div id="oops" class="oops" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <!-- On-screen keyboard: the letter to find glows here as a hint -->
+  <div id="keyboard" class="keyboard"></div>
+
+  <script src="../_shared/shared.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

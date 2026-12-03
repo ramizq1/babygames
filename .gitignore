@@ -1,0 +1,9 @@
+# Windows clutter
+Thumbs.db
+desktop.ini
+# Python leftovers (JUNGLEPARK/tools/split_collages.py)
+__pycache__/
+*.pyc
+# Claude Code personal settings (launch.json is the shared test-server config and is kept)
+.claude/settings.local.json
+**/.claude/settings.local.json

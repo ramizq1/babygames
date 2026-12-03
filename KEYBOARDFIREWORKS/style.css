@@ -1,0 +1,68 @@
+/* Keyboard Fireworks styles. Shared bits (cursor, buddy, panel, scorecard) come from ../_shared/shared.css */
+
+body { background: #0b1033; }
+
+/* ---------- Night sky and scenes ---------- */
+.night {
+  position: fixed; inset: 0; overflow: hidden;
+  background: var(--sky, radial-gradient(ellipse at 50% 115%, #4a2f8f 0%, #1d2266 42%, #0b1033 100%));
+  transition: background 1.5s ease;
+}
+#stars i {
+  position: absolute; width: var(--s); height: var(--s); border-radius: 50%;
+  background: #fff; animation: bg-twinkle var(--t) ease-in-out infinite; animation-delay: var(--d);
+}
+.scene { position: absolute; inset: 0; transition: opacity 1.2s ease; }
+.scene.fading { opacity: 0; }
+.scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene .shimmer { animation: shimmer 3s ease-in-out infinite alternate; }
+@keyframes shimmer { from { opacity: .15; } to { opacity: .55; } }
+.scene .window { animation: window-glow 5s ease-in-out infinite alternate; }
+@keyframes window-glow { from { opacity: .45; } to { opacity: 1; } }
+.scene .planet { transform-box: fill-box; transform-origin: center; animation: planet-spin 40s linear infinite; }
+@keyframes planet-spin { to { transform: rotate(360deg); } }
+
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- Letter card (top middle) ---------- */
+.letter-card {
+  position: fixed; top: 18px; left: 50%; z-index: 20;
+  display: flex; align-items: center; gap: 14px;
+  padding: 6px 22px; border-radius: 30px;
+  background: rgba(255, 255, 255, .1); border: 3px solid rgba(255, 255, 255, .25);
+  transform: translateX(-50%) scale(0); opacity: 0;
+  pointer-events: none;
+}
+.letter-card.show { animation: card-pop 2.2s cubic-bezier(.34, 1.56, .64, 1) forwards; }
+@keyframes card-pop {
+  0% { transform: translateX(-50%) scale(.2); opacity: 0; }
+  12% { transform: translateX(-50%) scale(1.12); opacity: 1; }
+  22% { transform: translateX(-50%) scale(1); }
+  80% { transform: translateX(-50%) scale(1); opacity: 1; }
+  100% { transform: translateX(-50%) scale(.9); opacity: 0; }
+}
+.lc-char {
+  font: 900 min(17vh, 130px) / 1 var(--bg-font);
+  color: var(--c, #fff); -webkit-text-stroke: .03em #fff;
+  text-shadow: 0 0 .1em #fff, 0 0 .35em var(--c, #fff);
+}
+.lc-pic { font: min(13vh, 100px) / 1 var(--bg-emoji); }
+.lc-pic:empty { display: none; }
+
+/* ---------- On-screen keyboard (built by BG.keyboard; faint night-time theme) ---------- */
+.keyboard {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 10;
+  --kb-bg: rgba(255, 255, 255, .05);
+  --kb-border: rgba(255, 255, 255, .09);
+  --kb-shadow: none;
+  --key-bg: rgba(255, 255, 255, .08);
+  --key-fg: rgba(255, 255, 255, .6);
+  --key-border: rgba(255, 255, 255, .16);
+  --key-shadow: none;
+}
+.keyboard .enter { font-family: var(--bg-emoji); font-size: calc(var(--u) * .5); }
+.keyboard .space {
+  background: linear-gradient(90deg, rgba(255, 59, 59, .25), rgba(255, 159, 28, .25), rgba(255, 225, 77, .25),
+    rgba(61, 220, 132, .25), rgba(58, 134, 255, .25), rgba(199, 125, 255, .25));
+}
+.keyboard .space.bg-key-lit { background: var(--c); }

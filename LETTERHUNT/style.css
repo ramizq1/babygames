@@ -1,0 +1,99 @@
+/* Letter Hunt styles. Shared bits (cursor, keyboard, panel) come from ../_shared/shared.css */
+
+body { background: #bfe9ff; }
+
+/* ---------- Meadow background ---------- */
+.meadow {
+  position: fixed; inset: 0; overflow: hidden;
+  background: linear-gradient(180deg, #a9e4ff 0%, #d9f4ff 55%, #f1fbe6 100%);
+}
+.sun {
+  position: absolute; top: -8vmin; right: -8vmin; width: 32vmin; height: 32vmin; border-radius: 50%;
+  background: radial-gradient(circle, #fff6b8 0%, #ffe066 55%, rgba(255, 224, 102, 0) 72%);
+}
+.cloud {
+  position: absolute; left: 0; width: var(--w); height: calc(var(--w) * .42);
+  border-radius: 999px; background: #fff; opacity: .9;
+  animation: drift var(--t) linear infinite; animation-delay: var(--d);
+}
+.cloud::before, .cloud::after { content: ""; position: absolute; border-radius: 50%; background: #fff; }
+.cloud::before { width: 52%; height: 120%; left: 14%; top: -55%; }
+.cloud::after { width: 40%; height: 95%; right: 14%; top: -38%; }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+.hill { position: absolute; border-radius: 50%; }
+.hill.a { left: -25%; width: 80%; bottom: -36vh; height: 66vh; background: #a6e39a; }
+.hill.b { right: -25%; width: 85%; bottom: -40vh; height: 70vh; background: #8fd884; }
+
+/* ---------- Stage: bunny + letter card ---------- */
+.stage {
+  position: fixed; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: center; gap: var(--gap, 24px);
+}
+
+/* the bunny itself and its animations come from shared.css (.bg-bunny) */
+.bunny { flex: none; width: var(--bunny-w); height: var(--bunny-h); }
+.card {
+  position: relative; flex: none;
+  width: var(--card-w); height: var(--card-h);
+  border-radius: calc(var(--card-h) * .12);
+  background: #fff;
+  box-shadow: 0 0 0 calc(var(--card-h) * .025) var(--c), 0 16px 0 rgba(0, 0, 0, .06), 0 24px 40px rgba(40, 60, 120, .18);
+}
+.letter {
+  position: absolute; left: 0; top: 0; width: 70%; height: 100%;
+  display: grid; place-items: center;
+  font: 900 calc(var(--card-h) * .8) / 1 var(--bg-font);
+  color: var(--c);
+  text-shadow: 0 .04em 0 rgba(0, 0, 0, .12);
+}
+.picture {
+  position: absolute; right: 5%; bottom: 9%;
+  width: calc(var(--card-h) * .36); height: calc(var(--card-h) * .36); border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--soft);
+  font: calc(var(--card-h) * .24) / 1 var(--bg-emoji);
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .05);
+}
+.reveal {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font: calc(var(--card-h) * .62) / 1 var(--bg-emoji);
+  opacity: 0; pointer-events: none;
+}
+.card.enter .letter { animation: letter-in .6s cubic-bezier(.34, 1.56, .64, 1) both; }
+.card.enter .picture { animation: pop-in .6s .15s cubic-bezier(.34, 1.56, .64, 1) both; }
+.card.found .letter { animation: letter-out .45s ease-in forwards; }
+.card.found .picture { animation: fade-out .3s ease-in forwards; }
+.card.found .reveal { opacity: 1; animation: reveal-in .6s .3s cubic-bezier(.34, 1.56, .64, 1) both, dance .9s .9s ease-in-out infinite; }
+@keyframes letter-in { from { transform: scale(.2) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop-in { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes letter-out { to { transform: scale(0) rotate(200deg); opacity: 0; } }
+@keyframes fade-out { to { transform: scale(0); opacity: 0; } }
+@keyframes reveal-in { from { transform: scale(0) rotate(-160deg); } to { transform: scale(1) rotate(0); } }
+@keyframes dance {
+  0%, 100% { transform: rotate(-10deg) translateY(0) scale(1); }
+  25% { transform: rotate(8deg) translateY(-8%) scale(1.06); }
+  50% { transform: rotate(-6deg) translateY(0) scale(1); }
+  75% { transform: rotate(10deg) translateY(-6%) scale(1.06); }
+}
+
+/* the wrong letter she pressed, shown softly in grey for a moment */
+.oops {
+  position: absolute; top: -7%; right: -5%;
+  width: calc(var(--card-h) * .3); height: calc(var(--card-h) * .3); border-radius: 50%;
+  display: grid; place-items: center;
+  background: #eef0f8; color: #8a90b0; border: 5px solid #fff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .12);
+  font: 900 calc(var(--card-h) * .2) / 1 var(--bg-font);
+  opacity: 0; pointer-events: none;
+}
+.oops.show { animation: oops 1.5s ease forwards; }
+@keyframes oops {
+  0% { transform: scale(0); opacity: 0; }
+  15% { transform: scale(1.1); opacity: 1; }
+  25% { transform: scale(1); }
+  75% { opacity: 1; }
+  100% { transform: scale(.8) translateY(-20%); opacity: 0; }
+}
+
+/* ---------- On-screen keyboard (built by BG.keyboard) ---------- */
+.keyboard { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); }
