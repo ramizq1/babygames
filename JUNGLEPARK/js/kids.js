@@ -118,6 +118,7 @@ window.JP = window.JP || {};
         walkToward: (xz, dt, run) => self.walk(e, xz, dt, run),
         speedScale: () => e.speed / env.cfg.meenu.walkSpeed,
         say: () => {},
+        chat: () => {},
         finish: () => { if (Math.random() < 0.6) self.babble(e); },
         input: new JP.AutoInput(env.cfg),
         randomSpot: () => self.randomSpot(),

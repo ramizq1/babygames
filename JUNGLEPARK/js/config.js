@@ -83,6 +83,18 @@ JP.CONFIG = {
       petSide: 2.0,          // while petting a cat the camera swings this far to the side...
       petHeight: 1.1,        // ...at this height, so you see her and the cat
     },
+    // a little tip under the camera button: "V change view" (the C key works too). For a few seconds
+    // at the start and when she gets into the car it grows: "Press V for the view from up high".
+    tip: {
+      show: true,
+      key: 'V',
+      text: '{key} change view',            // the small tip
+      nudgeText: 'Press {key} for {label}', // the big one ({label} = the view the next press goes to)
+      labels: { pov: "Meenu's view", park: 'the park view', top: 'the view from up high' },
+      nudgeTime: 8,          // seconds it stays big
+      nudgeAtStart: true,
+      nudgeInCar: true,
+    },
   },
 
   /* ---------------- Activities ---------------- */
@@ -326,12 +338,18 @@ JP.CONFIG = {
     askAgainAfter: 9,        // seconds without a pick: the voice asks again
     chooseDelay: 0.8,        // seconds after the flags show before SPACE can pick one (a quick double press of
                              // SPACE at the pole used to pick the middle flag straight away)
-    rightTime: 0.35,         // seconds the right card stays up before the flag swap starts
-    lowerTime: 0.35,         // seconds to bring the old flag down
-    raiseTime: 1.2,          // seconds to raise the new one
-    firstCallAfter: 0.15,    // seconds at the top before the name is called out
-    callGap: 0.8,            // seconds between the two times the name is called out
-    callVoice: { rate: 0.8, pitch: 1.1, volume: 1 }, // calling out the name: slow, clear and at full volume
+    // From the right pick until she can play again took 5.6 s; since v3.3 about 2.5 s:
+    rightTime: 0.2,          // seconds the right card stays up before the flag swap starts
+    lowerTime: 0.25,         // seconds to bring the old flag down
+    raiseTime: 0.8,          // seconds to raise the new one
+    callWhileRaising: true,  // the first call-out starts as the flag starts going up (false = at the top)
+    firstCallAfter: 0,       // seconds before the first call-out
+    calls: 2,                // how many times the name is called out
+    callGap: 0.15,           // seconds between the call-outs
+    openDuringLastCall: true, // she can play again as soon as the last call-out STARTS (the next question is
+                             // said when the name has finished); false = only when it's over
+    // SPACE pressed while the name is being called: the next flag question comes straight after (no second press)
+    callVoice: { rate: 0.95, pitch: 1.1, volume: 1 }, // calling out the name: clear and at full volume
                              // (other talk follows the parent's volume; the browser's voice can't go above 1)
     musicWhileCalling: 0,    // the music goes quiet while the name is called (0 = silent)
     stars: 1,                // stars for the right flag...
@@ -343,7 +361,6 @@ JP.CONFIG = {
     askLines: ['Where is the flag of {name}?', 'Find the flag of {name}!', 'Which flag is {name}?'],
     wrongLines: ['That is the flag of {picked}. Where is {name}?', 'That one is {picked}. Find {name}!'],
     rightLines: [],          // said when she picks the right one (empty = nothing: the name is called out at the top)
-    waitLines: ['Wait! The flag is going up!', 'Listen! Then we play again.'],
     // the name for each picture in assets/FLAGS (a picture without a name here is left out).
     // Say "the" where it's needed ("the United States"); it's dropped when the name is called out.
     names: {
@@ -372,12 +389,16 @@ JP.CONFIG = {
      The voice asks for something ("Where is the bus?"), three pictures show along the bottom,
      she picks one (◀ ▶ then SPACE, or a click). The right one goes up on the board, big, with
      its name, and the name is called out loud; then the next question, until she walks away.
-     It plays one topic at a time (never mixed): perTopic pictures, then the next topic.
+     Each question picks a random topic (never the same one twice in a row); the three pictures
+     to choose from always come from that one topic. The parent panel can keep it to one topic,
+     or make it take turns (perTopic pictures from a topic, then the next).
      The pictures are assets/Objects/<topic>/<name>.jpg; tools/update_objects.bat packs them
      into js/objectpics.js. A new topic folder needs a line in `topics` below. */
   board: {
     choices: 3,              // pictures to choose from (all from the same topic)
-    perTopic: 6,             // right answers in a row from one topic, then the next topic
+    topicOrder: 'random',    // 'random' = a random topic for every question | 'turns' = perTopic from one, then the next
+                             // (the parent panel's "Whiteboard game topic" can also keep it to one topic)
+    perTopic: 6,             // 'turns': right answers in a row from one topic, then the next topic
     chooseDelay: 0.8,        // seconds after the pictures show before SPACE can pick one
     askAgainAfter: 9,        // seconds without a pick: the voice asks again
     rightTime: 0.5,          // seconds the right card stays up before the name is called
@@ -387,7 +408,7 @@ JP.CONFIG = {
     firstStars: 2,           // ...the first time each picture is found today
     stickLength: 0.95,       // metres: the teacher's pointing stick (its tip rests on the board)
     wrongLines: ['That is {picked}. Where is {name}?', 'That one is {picked}. Find {name}!'],
-    newTopicLines: ['Now: {topic}!', "Let's look at {topic}!"],
+    newTopicLines: ['Now: {topic}!'], // 'turns' only (random: the topic is written on the board, not said)
     // the topics, in the order they take turns (the parent panel can also keep to one)
     order: ['vehicles', 'vegetables', 'home', 'jobs', 'weather', 'nature', 'places', 'planets'],
     // title: on the board. ask: the question ({name} = "the bus"). the: false = no "the" before the names.
@@ -460,22 +481,22 @@ JP.CONFIG = {
     balloonString: 0.85,
     balloonColors: ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff70a6'],
     menuTitle: 'What would you like?',
-    hello: ['Hello {name}! Welcome to my shop! What would you like?', 'Hi {name}! Candies, ice cream or a drink today?', 'Ding dong! Hello {name}! What can I get you?'],
+    hello: ['Hello {name}! What would you like?', 'Hi {name}! What can I get you?'],
     // {price} = "two stars" (or "two coins" when the shop is free), {have} = the stars she has
-    helloNoStars: ['Hello {name}! Treats cost stars. Find stars in the park, then come back!', 'Hi {name}! You have no stars yet. Go and find some stars!'],
-    itemLines: ['{item}! That is {price}.', 'Ooh, {item}! {price}, please.', '{item}? Yummy! {price}.'],
-    notEnough: ['That is {price}. You have {have}. Find more stars in the park!', 'Oh! {price} for that one. Let\'s find more stars!'],
-    cheaper: ['That is {price}. You have {have}. The {other} is {otherPrice}!', 'Not enough stars for that one. How about the {other}?'],
-    noStars: ['Oh! You have no stars yet. Find stars in the park, then come back!', 'No stars yet! Go and find some stars!'],
-    byeNoStars: ['All your stars are spent! Find more stars and come back!', 'Bye bye! Find more stars for next time!'],
-    giving: ['Here is your {item}!', 'One {item} for you. Enjoy!', 'A yummy {item}! Here you go!'],
+    helloNoStars: ['Hi {name}! Treats cost stars. Find some stars first!', 'Hello {name}! No stars yet? Go and find some!'],
+    itemLines: ['{item}! {price}.', '{item}? {price}.'],
+    notEnough: ['That is {price}. You have {have}.', '{price} for that one. Find more stars!'],
+    cheaper: ['You have {have}. The {other} is {otherPrice}!', 'How about the {other}?'],
+    noStars: ['No stars yet! Go and find some!'],
+    byeNoStars: ['All your stars are spent! Bye bye!', 'Bye bye! Find more stars!'],
+    giving: ['Here is your {item}!', 'Here you go!'],
     thanks: ['Thank you!', 'Thank you very much!'],
-    welcome: ["You're welcome, {name}!", 'You are so kind! Enjoy!', 'My pleasure, {name}!'],
-    nudge: ['Press the space bar to say thank you to the shopkeeper!', 'Can you say thank you? Press the space bar!'],
+    welcome: ["You're welcome, {name}!", 'My pleasure!'],
+    nudge: ['Press the space bar to say thank you!'],
     thankPrompt: 'Press the SPACE bar to thank the shopkeeper!',
-    thankSpeak: 'Press the space bar to say thank you to the shopkeeper!',
+    thankSpeak: 'Press the space bar to say thank you!',
     more: ['Something else?', 'Anything more?', 'What next?'],
-    balloonLines: ['And a balloon for you! It is free!', 'Thank you for shopping! Here is a balloon!'],
+    balloonLines: ['And a balloon for you!', 'Here is a balloon!'],
     treatBalloonLines: ['And a balloon too!', 'Here is a balloon for you!', 'A balloon, just for you!'],
     thanksBalloonLines: ['Such good manners! Here is a balloon!', 'You said thank you! A balloon for you!'],
     bye: ['Bye bye! Come again!', 'See you soon!', 'Have fun at the park!'],
@@ -483,10 +504,10 @@ JP.CONFIG = {
     // price = stars (or coins when free), 1 to 3; stack = how many are piled up; line = what the shopkeeper says about it (optional)
     items: [
       { name: 'strawberry candy', emoji: '🍬', type: 'candy', color: '#ff70a6', stack: 4, price: 1 },
-      { name: 'lollipop', emoji: '🍭', type: 'lolly', color: '#ffca3a', stack: 3, price: 2, line: 'A big swirly lollipop! {price}.' },
+      { name: 'lollipop', emoji: '🍭', type: 'lolly', color: '#ffca3a', stack: 3, price: 2, line: 'A big lollipop! {price}.' },
       { name: 'chocolate', emoji: '🍫', type: 'bar', color: '#6d4c41', stack: 4, price: 2 },
-      { name: 'ice cream', emoji: '🍦', type: 'cone', color: '#ffd1dc', stack: 3, price: 3, line: 'Ice cream with a cherry on top! {price}.' },
-      { name: 'cookie', emoji: '🍪', type: 'cookie', color: '#c98a4b', stack: 4, price: 1, line: 'A chocolate chip cookie! {price}.' },
+      { name: 'ice cream', emoji: '🍦', type: 'cone', color: '#ffd1dc', stack: 3, price: 3, line: 'Ice cream! {price}.' },
+      { name: 'cookie', emoji: '🍪', type: 'cookie', color: '#c98a4b', stack: 4, price: 1, line: 'A cookie! {price}.' },
       { name: 'blueberry candy', emoji: '🍬', type: 'candy', color: '#1982c4', stack: 3, price: 1 },
       { name: 'orange drink', emoji: '🥤', type: 'can', color: '#ff924c', stack: 3, price: 3 },
       { name: 'apple drink', emoji: '🧃', type: 'can', color: '#8ac926', stack: 3, price: 2 },
@@ -583,6 +604,14 @@ JP.CONFIG = {
       farDistance: 75,       // ...quietest further than this
       musicWhilePlaying: 0.15, // the background music drops to this much while the azaan plays
     },
+  },
+
+  /* ---------------- How much the voice talks ----------------
+     Lines that are only for fun ("Yay!", "Wheee!", "Yum yum!", "Hello crocodile!") are said only
+     part of the time; questions, names, counting and what to press are always said.
+     The parent panel's "How much the voice talks" changes it. */
+  voice: {
+    chatter: 0.7,            // 1 = every fun line, 0.7 = about 7 in 10 of them, 0 = none
   },
 
   /* ---------------- On-screen helpers ---------------- */

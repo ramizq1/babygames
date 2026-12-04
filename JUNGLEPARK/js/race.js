@@ -98,7 +98,7 @@ window.JP = window.JP || {};
       this.hud.querySelector('.rh-fill-them').style.background = rival.look.shirtColor;
       this.hud.querySelector('.rh-me').textContent = BG.name() || 'Meenu';
       this.hud.classList.add('show');
-      env.say(`A race with ${rival.name}! Run all the way round, and back to the flag!`, 3);
+      env.say(`A race with ${rival.name}! Run round to the flag!`, 3);
     }
 
     end(result) {
@@ -108,10 +108,10 @@ window.JP = window.JP || {};
       this.result = result;
       this.count.classList.remove('show');
       const name = BG.name() || 'Meenu';
-      if (result === 'win') { env.say(`You won the race, ${name}! Hooray!`, 3); }
-      else if (result === 'shortcut') env.say(`Lots of shortcuts! Half the race has to be on the track. ${this.rival.name} wins this time. Let's race again!`, 3);
-      else if (result === 'lose') env.say(`${this.rival.name} won this time! Great running! Let's race again!`, 3);
-      else env.say("Race over. Let's race again later!", 2);
+      if (result === 'win') { env.say(`You won, ${name}!`, 3); }
+      else if (result === 'shortcut') env.say(`Too many shortcuts! Run on the track next time.`, 3);
+      else if (result === 'lose') env.say(`${this.rival.name} won this time! Race again?`, 3);
+      else env.say('Race over!', 2);
       env.reward(result, this.rival);
     }
 
@@ -191,7 +191,7 @@ window.JP = window.JP || {};
       tb.textContent = Math.round(Math.min(1, share) * 100) + '%';
       tb.style.color = share >= this.cfg.minTrackShare ? '#2e7d32' : '#e53935';
       // halfway cheer
-      if (meenuFrac > 0.5 && !this.halfSaid) { this.halfSaid = true; env.say('Halfway! Keep going!', 1); }
+      if (meenuFrac > 0.5 && !this.halfSaid) { this.halfSaid = true; env.say('Halfway!', 1); }
       // back at the flag?
       const st = this.def.start;
       const home = Math.hypot(m.pos[0] - st[0], m.pos[2] - st[1]) < this.cfg.finishRadius;

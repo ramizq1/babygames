@@ -10,8 +10,10 @@
      it was. The right one goes up on the board, big, with its name written
      under it, she gets a star, and the name is called out loud. Then the next
      question, until she walks away (▲ / ▼).
-   - One topic at a time, never mixed: board.perTopic right answers, then the
-     next topic (board.order), or always the one the parent picked.
+   - Every question picks a random topic (board.topicOrder 'random', never the
+     same topic twice in a row); the three pictures always come from that one
+     topic, never mixed. The parent can keep it to one topic, or make it take
+     turns (board.perTopic from a topic, then the next one in board.order).
    The teacher only moves his stick arm: it rests on the board and taps.
    The pictures are assets/Objects/<topic>/<name>.jpg; tools/update_objects.bat
    packs them into js/objectpics.js (JP.OBJECT_PICS): opened from the folder
@@ -150,7 +152,7 @@ window.JP = window.JP || {};
       const tw = Math.min(CW - 300, g.measureText(topic.title).width);
       g.strokeStyle = '#1565c0'; g.lineWidth = 5;
       g.beginPath(); g.moveTo(40, 88); g.quadraticCurveTo(40 + tw / 2, 97, 40 + tw, 86); g.stroke();
-      // how many she has found in this topic: green dots, top right
+      // how many she has found (in this topic, or in a row when the topics are mixed): green dots, top right
       const n = this.C.perTopic || 6, done = Math.min(n, this.inTopic);
       for (let i = 0; i < n; i++) {
         const x = CW - 40 - (n - 1 - i) * 36, y = 56;
@@ -235,14 +237,22 @@ window.JP = window.JP || {};
       if (this.busy) return true; // the last answer is still showing: the next question follows
       return this.nextQuestion(true);
     }
-    /** The next picture to find (the same topic until perTopic are found; never a mix). */
+    /** The next picture to find: from a random topic (never the same one twice in a row), or
+        taking turns (perTopic from one topic, then the next), or always the parent's topic.
+        The three choices always come from that one topic. */
     nextQuestion(fresh) {
       const C = this.C;
       const want = this.env.topicSetting ? this.env.topicSetting() : 'all';
       const fixed = this.list.findIndex(t => t.key === want);
+      const turns = want === 'turns' || (want === 'all' && C.topicOrder === 'turns');
       let changed = !!fresh;
       if (fixed >= 0) { if (fixed !== this.topicIdx) { this.topicIdx = fixed; this.inTopic = 0; changed = true; } }
-      if (this.inTopic >= (C.perTopic || 6)) {
+      if (fixed < 0 && !turns) { // random: the topic is written on the board, not said
+        const others = this.list.map((t, i) => i).filter(i => i !== this.topicIdx);
+        this.topicIdx = others.length ? pick(others) : 0;
+        changed = false;
+        if (this.inTopic >= (C.perTopic || 6)) this.inTopic = 0; // (the green dots fill up, then start again)
+      } else if (this.inTopic >= (C.perTopic || 6)) {
         if (fixed < 0) this.topicIdx = (this.topicIdx + 1) % this.list.length;
         this.inTopic = 0;
         changed = true;

@@ -49,7 +49,7 @@
       ...(CFG.toggles || []).map(t => ({ key: 'show_' + t.key, label: 'Show ' + t.label, type: 'checkbox', value: true,
         onChange: v => setGroup(t.key, v === true || v === 'true' || v === 1) })),
       { key: 'boardTopic', label: 'Whiteboard game topic', type: 'select', value: 'all',
-        options: [{ value: 'all', label: 'Take turns (a few pictures from each topic)' }]
+        options: [{ value: 'all', label: 'Mixed: a random topic for every question' }, { value: 'turns', label: 'Take turns: a few pictures from each topic, then the next' }]
           .concat((CFG.board.order || []).map(k => ({ value: k, label: 'Only ' + ((CFG.board.topics[k] || {}).title || k).toLowerCase() }))) },
       { key: 'globeLevel', label: 'Globe game countries', type: 'select', value: CFG.globe.level,
         options: [{ value: 'all', label: 'All 58 countries' }, { value: 'big', label: 'Only the big, famous ones' }] },
@@ -62,6 +62,9 @@
       { key: 'azaan', label: 'Azaan from the mosque (after each round of the music)', type: 'checkbox', value: true },
       { key: 'autoTime', label: 'Time of day changes after each azaan (each round of the music)', type: 'checkbox', value: CFG.daytime.changeAfterAzaan },
       { key: 'musicVolume', label: 'Music volume (%)', type: 'range', min: 0, max: 100, step: 5, value: Math.round(CFG.sound.musicVolume * 100) },
+      { key: 'chatter', label: 'How much the voice talks', type: 'select', value: String((CFG.voice || {}).chatter !== undefined ? CFG.voice.chatter : 0.7),
+        options: [{ value: '1', label: 'A lot: every fun line ("Yay!", "Wheee!", "Yum yum!")' }, { value: '0.7', label: 'Less: about 7 in 10 fun lines' },
+          { value: '0.35', label: 'A little: about 1 in 3 fun lines' }, { value: '0', label: 'Only what she needs (questions, names, counting, which key)' }] },
       { key: 'markers', label: 'Bubbles above things to play on', type: 'checkbox', value: CFG.markers.show },
       { key: 'starCount', label: 'Stars to collect', type: 'range', min: 0, max: 20, step: 1, value: CFG.stars.count, onChange: () => makeStars() },
     ],
@@ -648,6 +651,15 @@
     talkUntil = now + 1600;
     BG.speak(text, voice);
   }
+  /** A line only for fun ("Yay!", "Wheee!", "Yum yum!"): said only part of the time (config voice.chatter,
+      parent panel "How much the voice talks"). Questions, names, counting and what to press use say(). */
+  function chat(text, prio, voice) {
+    const c = Number(BG.setting('chatter', (CFG.voice && CFG.voice.chatter !== undefined) ? CFG.voice.chatter : 0.7));
+    if (Math.random() < (isNaN(c) ? 0.7 : c)) say(text, prio, voice);
+  }
+  /** Said only the first time (this visit): the camera views' names. */
+  const saidOnce = {};
+  function sayOnce(key, text, prio) { if (saidOnce[key]) return; saidOnce[key] = true; say(text, prio); }
   /* The flag game calls out a country's name: nothing else talks over it and the music dips.
      Resolves when the voice has finished. */
   let calling = 0;
@@ -815,10 +827,10 @@
    * Activities and rewards
    * ---------------------------------------------------------------------- */
   const game = {
-    cfg: CFG, meenu, kid: meenu, npc: false, groundY, walkToward, say, speedScale,
+    cfg: CFG, meenu, kid: meenu, npc: false, groundY, walkToward, say, chat, speedScale,
     input: null, // Meenu's keys (set below)
     fx: { beep: (...a) => BG.beep(...a), sfx: n => BG.sfx[n] && BG.sfx[n](), animal: n => BG.animalSound(n) },
-    onWait: () => say(pick(["Someone's playing. Let's wait for our turn!", "Let's wait for our turn!"]), 2),
+    onWait: () => say("Let's wait for our turn!", 2),
     /** Something fun up on the green slide (bell, telescope, pole): a little star for the first time. */
     onFun(what) {
       if (BG.score.collect('places', what)) { const p = cam.project(meenu.headCenter); BG.score.add(1, p.x, p.y); BG.confetti(p.x, p.y, 25); }
@@ -872,7 +884,7 @@
       BG.confetti(p.x, p.y, big ? 90 : 45);
       if (big) playFx(CFG.sound.applause); else BG.sfx.tada();
       meenu.express('excited', 3);
-      say(firstToday ? `Yay! The ${def.name}!` : pick(['Yay!', 'Hooray!', 'Again! Again!', 'That was fun!', 'Wow!']), 2);
+      chat(firstToday ? `Yay! The ${def.name}!` : pick(['Yay!', 'Hooray!', 'Again! Again!', 'Wow!']), 2);
     },
   };
   /* ---------- Which key to press: the pop-up, and Meenu's key presses ---------- */
@@ -1047,7 +1059,7 @@
       runner.start({ id: 'cat', kind: 'pet', name: 'kitty', cat: n.cat, meow: () => cats.meow(n.cat, true) });
     } else if (performance.now() - lastNoCat > 3000) {
       lastNoCat = performance.now();
-      say("Where's a kitty? Let's find a kitty to pet!", 1);
+      say("Let's find a kitty!", 1);
     }
   }
   const P_PICK = { key: 'shift', text: 'Press SHIFT to pick up the block!' };
@@ -1076,7 +1088,7 @@
       bounds: { minX: P.minX + 0.4, maxX: P.maxX - 0.4, minZ: P.minZ + 0.4, maxZ: P.maxZ - 0.4 },
       onKick: (b, speed, who) => {
         BG.beep(140 + Math.random() * 30, 0.12, { type: 'sine', slideTo: 90, volume: Math.min(0.25, 0.06 + speed * 0.03) });
-        if (who.isMeenu) { BG.score.stat('kicks'); if (Math.random() < 0.3) say(pick(['Kick!', 'Boing, ball!', 'Wheee, ball!', 'Go ball, go!']), 1); }
+        if (who.isMeenu) { BG.score.stat('kicks'); if (Math.random() < 0.3) chat(pick(['Kick!', 'Go ball, go!']), 1); }
       },
       onBounce: b => { if (nearMeenu(b, 16)) BG.beep(320, 0.07, { type: 'sine', slideTo: 220, volume: 0.05 }); },
     }));
@@ -1235,8 +1247,8 @@
   const blocks = new JP.Blocks({
     renderer, cfg: CFG, groundY, at: LAYOUT.blocksAt || [6.5, 7],
     clear: (x, z, r) => { const q = collide(x, z, r); return Math.hypot(q[0] - x, q[1] - z) < 0.01; },
-    onPick: () => { BG.sfx.pop(); say(pick(['Got it!', 'Up it goes!', 'A big block!']), 1); },
-    onTopple: () => setTimeout(() => say(pick(['Oops, it fell! Put it more in the middle.', 'Wobble wobble, bonk! Try again!']), 2), 400),
+    onPick: () => { BG.sfx.pop(); chat(pick(['Got it!', 'A big block!']), 1); },
+    onTopple: () => setTimeout(() => say(pick(['It fell! Put it more in the middle.', 'Bonk! Try again!']), 2), 400),
     onLand: (b, h, toppled, knocked) => {
       BG.beep(toppled ? 140 + (knocked ? Math.random() * 90 : 0) : 260, toppled ? 0.25 : 0.1, { type: toppled ? 'square' : 'triangle', slideTo: toppled ? 80 : undefined, volume: 0.09 });
       if (knocked) BG.synth({ noise: true, dur: 0.12, vol: 0.14, filter: { type: 'lowpass', q: 1, freqs: [[0, 900]] } });
@@ -1245,7 +1257,7 @@
       const p = cam.project(meenu.headCenter);
       if (BG.score.collect('towers', `${h} blocks high`)) { BG.score.add(h - 1, p.x, p.y); BG.confetti(p.x, p.y, 30 + h * 15); }
       if (h >= 4) playFx(CFG.sound.applause);
-      say(h === 2 ? 'Two blocks high!' : `${JP.NUMBER_WORDS[h]} blocks high! Wow!`, 2);
+      say(h === 2 ? 'Two blocks high!' : `${JP.NUMBER_WORDS[h]} blocks high!`, 2);
     },
   });
   switchable(blocks, 'blocks', { update: undefined, meshes: () => [], obstacles: () => [], nearestFree: null, nearestStuck: null, towerNear: null });
@@ -1264,7 +1276,7 @@
     if (performance.now() - lastNoBlock < 2500) return;
     lastNoBlock = performance.now();
     if (blocks.nearestStuck(meenu.pos, CFG.blocks.reach)) say('Take the top block first!', 1);
-    else say("Let's find a big block! They're on the play mat.", 1);
+    else say('The blocks are on the play mat!', 1);
   }
   // jumping into a tower knocks it over (moving towards it, in the air or just landing)
   let lastJumpAt = -9, lastKnock = -9;
@@ -1288,8 +1300,8 @@
     const p = cam.project(meenu.headCenter);
     BG.confetti(p.x, p.y, 20 + n * 12);
     if (BG.score.collect('places', 'knocked a tower')) BG.score.add(1, p.x, p.y);
-    setTimeout(() => say(pick(n > 1 ? ['Crash! Bonk, bonk, bonk!', 'Ka-boom! All fall down!', 'Timber! Down they go!'] : ['Bonk! It fell down!', 'Crash! Down it goes!']), 2), 250);
-    setTimeout(() => say(pick(["Let's build it again!", 'Build it up, knock it down!', 'Again, again!']), 1), 2600);
+    setTimeout(() => chat(pick(n > 1 ? ['Crash! Bonk, bonk!', 'Ka-boom!'] : ['Bonk!', 'Crash!']), 2), 250);
+    setTimeout(() => chat(pick(["Let's build it again!", 'Again, again!']), 1), 2600);
   }
   extraObstacles = () => liveCars().filter(c => c.driver !== meenu).map(c => ({ pos: c.pos, r: CFG.car.radius * 0.85 })).concat(blocks.obstacles());
   function kidObstacles(e) { return liveCars().filter(c => c.driver !== e.kid).map(c => ({ pos: c.pos, r: CFG.car.radius * 0.85 })).concat(blocks.obstacles()); }
@@ -1337,9 +1349,9 @@
       if (kid !== meenu) return;
       const p = cam.project(meenu.headCenter);
       BG.confetti(p.x, p.y, 14);
-      say(it.type === 'can' ? pick(['Slurp! All gone!', 'Glug glug. Yummy!']) : it.type === 'cone' ? pick(['Lick lick! Yummy ice cream!', 'Brrr, cold and yummy!']) : pick(['Yum yum! All gone!', 'Mmm, that was yummy!', 'Crunch munch! Yummy!']), 1);
+      chat(it.type === 'can' ? pick(['Slurp!', 'All gone!']) : it.type === 'cone' ? pick(['Lick lick!', 'Brrr, cold!']) : pick(['Yum yum!', 'Crunch munch!']), 1);
     },
-    onBalloonGone: kid => { if (kid === meenu) say(pick(['Bye bye, balloon!', 'Up, up and away, balloon!']), 1); },
+    onBalloonGone: kid => { if (kid === meenu) chat('Bye bye, balloon!', 1); },
   });
   game.shopShow = shop;
   game.shopPose = kid => shop.pose(kid);
@@ -1420,7 +1432,7 @@
         BG.score.stat('starsFound');
         BG.confetti(p.x, p.y, 18);
         meenu.express('excited', 1.5);
-        if (Math.random() < 0.4) say(pick(['A star!', 'Ooh, a star!', 'Shiny star!']), 1);
+        if (Math.random() < 0.4) chat(pick(['A star!', 'Shiny star!']), 1);
       }
     });
   }
@@ -1508,13 +1520,13 @@
     if (MOVE[e.code]) { keys.add(e.code); return; }
     if (e.repeat) return;
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { action(); return; }
-    if (e.code === 'KeyV') { toggleView(); return; }
+    if (e.code === 'KeyV' || e.code === 'KeyC') { toggleView(); return; }
     if (e.code === 'KeyZ') { petCat(); return; }
     if (e.code === 'KeyT') { nextDaytime(); return; }
     if (e.key === 'Escape') return;
     if (!runner.busy) {
       waveUntil = meenu.time + 1.4;
-      say(pick(['Hi!', 'Hello!', 'Hee hee!', 'Look at me!']), 1);
+      chat(pick(['Hi!', 'Hee hee!']), 1);
     }
   });
   addEventListener('keyup', e => { const c1 = runner.current; if (c1 && c1.onKey) c1.onKey(e.code, false, false); keys.delete(e.code); spinKeys.delete(e.code); swallowed.delete(e.code); heldCodes.delete(e.code); if (e.key === 'Control' || e.key === 'Meta') spinKeys.clear(); });
@@ -1545,13 +1557,13 @@
   }
   addEventListener('pointerdown', e => {
     if (BG.isPaused() || !running || e.button > 0) return;
-    if (e.target.closest && e.target.closest('.bg-home-btn, .bg-mute, .bg-score, .marker, .view-btn, .key-prompt, .tod-btn, .flag-menu')) return;
+    if (e.target.closest && e.target.closest('.bg-home-btn, .bg-mute, .bg-score, .marker, .view-btn, .view-tip, .key-prompt, .tod-btn, .flag-menu')) return;
     startAudio();
     const ray = cam.ray(e.clientX, e.clientY);
     // Meenu herself: she waves
     if (raySphere(ray, [meenu.pos[0], meenu.pos[1] + 0.6, meenu.pos[2]], 0.5) < Infinity && !runner.busy) {
       waveUntil = meenu.time + 1.4;
-      say(pick(['Hi!', 'Hee hee!', 'That tickles!']), 1);
+      chat(pick(['Hi!', 'Hee hee!', 'That tickles!']), 1);
       return;
     }
     // a thing to play on
@@ -1851,6 +1863,30 @@
   viewBtn.addEventListener('pointerdown', e => e.preventDefault()); // don't keep focus, or Space would press it
   viewBtn.addEventListener('click', () => { startAudio(); toggleView(); });
   document.body.appendChild(viewBtn);
+  /* The tip under it: "V change view". At the start and when she gets into the car it grows for a
+     few seconds and says where the next press goes ("Press V for the view from up high"). */
+  const TIP = CFG.camera.tip || {};
+  const viewTip = document.createElement('div');
+  viewTip.className = 'view-tip';
+  viewTip.setAttribute('aria-hidden', 'true');
+  viewTip.addEventListener('pointerdown', e => e.preventDefault());
+  viewTip.addEventListener('click', () => { startAudio(); toggleView(); });
+  if (TIP.show !== false) document.body.appendChild(viewTip);
+  let tipUntil = TIP.nudgeAtStart === false ? 0 : performance.now() + 1000 * (TIP.nudgeTime || 8);
+  let tipShown = '', tipCar = false;
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function updateViewTip(car, next) {
+    if (car && !tipCar && TIP.nudgeInCar !== false) tipUntil = performance.now() + 1000 * (TIP.nudgeTime || 8);
+    tipCar = car;
+    const big = performance.now() < tipUntil;
+    const want = (big ? 'big:' : '') + next;
+    if (want === tipShown) return;
+    tipShown = want;
+    const label = (TIP.labels || {})[next] || '';
+    const text = big ? (TIP.nudgeText || 'Press {key} for {label}') : (TIP.text || '{key} change view');
+    viewTip.innerHTML = esc(text.replace('{label}', label)).replace('{key}', '<span class="vk">' + esc(TIP.key || 'V') + '</span>');
+    viewTip.classList.toggle('big', big);
+  }
   let lastViewSwitch = -Infinity;
   function toggleView() {
     if (performance.now() - lastViewSwitch < 700) return; // key mashing shouldn't spin the camera
@@ -1869,7 +1905,7 @@
     updateViewBtn();
     if (quiet) return;
     BG.sfx.pop();
-    if (on) say(pick(['Up high, like a bird! Vroom!', 'Look from the sky! Beep beep!']), 2);
+    if (on) sayOnce('top', 'Up high, like a bird!', 2);
   }
   /** The button shows where the next press of V goes. */
   function updateViewBtn() {
@@ -1881,6 +1917,7 @@
       viewBtn.title = next === 'top' ? 'Look from high up (V)' : next === 'pov' ? "Meenu's view (V)" : 'Park view (V)';
     }
     viewBtn.classList.toggle('pov', view === 'pov' && !topView);
+    updateViewTip(car, next);
   }
   function setView(v, quiet) {
     view = v === 'pov' ? 'pov' : 'park';
@@ -1889,7 +1926,7 @@
     updateViewBtn();
     if (quiet) return;
     BG.sfx.pop();
-    say(view === 'pov' ? `Look with ${BG.name() || 'Meenu'}'s eyes!` : 'The whole park!', 2);
+    sayOnce(view, view === 'pov' ? `Look with ${BG.name() || 'Meenu'}'s eyes!` : 'The whole park!', 2);
   }
   setView(view, true);
 

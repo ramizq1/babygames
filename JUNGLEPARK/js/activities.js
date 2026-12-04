@@ -23,7 +23,8 @@
 
    The child's game `g`:
      { cfg, kid, meenu (same as kid), npc, groundY, walkToward(xz, dt, run),
-       speedScale(), say(text, prio), finish(def, stat, stars, big),
+       speedScale(), say(text, prio), chat(text, prio) (a line only for fun: said only part of the
+       time, see config voice.chatter), finish(def, stat, stars, big),
        input: { want(prompt), take(kind), update(dt) }, fx: { beep, sfx, animal },
        onWait(def) }
    ========================================================================== */
@@ -223,18 +224,18 @@ window.JP = window.JP || {};
             speed = g.cfg.meenu.climbSpeed * 1.4;
             seg = 0; f = 0;
             g.input.want(null);
-            g.say('Down we go!', 1);
+            g.chat('Down we go!', 1);
           } else if (zone.kind === 'pole') {
             down = [here(g), zone.top, [zone.top[0], 0.3, zone.top[2]], zone.bottom];
             speed = 2.6;
             seg = 0; f = 0;
             g.input.want(null);
             g.fx.sfx('whoosh');
-            g.say('Wheee! Down the pole!', 2);
+            g.chat('Wheee!', 2);
             if (g.onFun) g.onFun('pole');
           } else if (zone.kind === 'bell') {
             [0, 260].forEach(t => setTimeout(() => g.fx.beep(1320, 0.5, { type: 'sine', volume: 0.12 }), t));
-            g.say(pick(['Ding dong!', 'Ding ding ding!', 'Ring ring!']), 1);
+            g.chat(pick(['Ding dong!', 'Ring ring!']), 1);
             if (g.onFun) g.onFun('bell');
           } else if (zone.kind === 'look') {
             g.fx.sfx('twinkle');
@@ -313,7 +314,7 @@ window.JP = window.JP || {};
       return [
         step.walkTo(g, def.approach),
         step.claim(g, def),
-        step.call(() => g.say(def.climbPose === 'stairs' ? 'Up the stairs!' : 'Up we go!', 2)),
+        step.call(() => g.chat(def.climbPose === 'stairs' ? 'Up the stairs!' : 'Up we go!', 2)),
         step.path(g, () => [here(g)].concat(def.climb), { // starts where she stands: no jump
           // (the giant slide climbs much faster, and holding the key keeps her going: def.climbSpeed, climbPer, climbMax, climbHold, climbAlso)
           speed: def.climbSpeed || cfg.meenu.climbSpeed, pose: def.climbPose,
@@ -326,22 +327,22 @@ window.JP = window.JP || {};
         }),
       ].concat(free ? [
         // up top she walks around herself; Space at the top of the slide, or DOWN at the net to climb back down
-        step.call(() => g.say(pick(['We made it to the top! Walk to the slide!', 'So high! Walk over the bridge to the slide!']), 2)),
+        step.call(() => g.say('Walk to the slide!', 2)),
         step.deckFree(g, def),
         step.path(g, () => [here(g), seatFeet(g, top, 0.0)], { speed: 0.9, pose: 'sit', heading: slideHeading }),
-        step.call(() => { g.kid.heading = slideHeading; g.say('Ready, steady, go!', 2); }),
+        step.call(() => { g.kid.heading = slideHeading; g.chat('Ready, steady, go!', 2); }),
         step.wait(g, 0.45, 'sit'),
       ] : [
         step.path(g, () => [here(g)].concat(def.deck), { speed: 1.2, pose: 'walk' }),
         step.path(g, () => [here(g), seatFeet(g, top, 0.0)], { speed: 0.8, pose: 'sit', heading: slideHeading }),
-        step.call(() => { g.kid.heading = slideHeading; g.say(pick(['We made it to the top!', 'So high!', 'Look how high!']), 2); }),
+        step.call(() => { g.kid.heading = slideHeading; g.chat(pick(['So high!', 'Look how high!']), 2); }),
         step.gate(g, { key: 'action', text: 'Press SPACE to slide down!', speak: 'Press the space bar to slide down!', auto: [1, 1] }, 'sit',
-          () => g.say('Ready, steady, go!', 2)),
+          () => g.chat('Ready, steady, go!', 2)),
         step.wait(g, 0.45, 'sit'),
       ], [
         step.path(g, def.slide.map(p => seatFeet(g, p, 0.0)), {
           speed: 0.6, accel: def.slideAccel || cfg.meenu.slideAccel, maxSpeed: def.slideMax || cfg.meenu.slideTopSpeed, pose: 'slide',
-          onStart: () => { g.fx.sfx('whoosh'); g.say('Wheee!', 3); },
+          onStart: () => { g.fx.sfx('whoosh'); g.chat('Wheee!', 3); },
         }),
         step.call(() => turns.release(def, g.kid)),
         step.path(g, () => [here(g), ground(g, def.exit)], { speed: 1.6, pose: 'walk' }),
@@ -362,7 +363,7 @@ window.JP = window.JP || {};
       return [
         step.walkTo(g, def.approach),
         step.claim(g, def),
-        step.call(() => { sw.busy = true; g.say('Swing time!', 2); }),
+        step.call(() => { sw.busy = true; g.chat('Swing time!', 2); }),
         step.path(g, () => [here(g), seatFeet(g, seatWorld(), 0.06)], { speed: 0.9, pose: 'sit', heading: def.heading }),
         playStep(g, {
           prompt: { key: 'action', text: 'Press SPACE to push the swing!', speak: 'Press the space bar to push the swing!', auto: [4, 8] },
@@ -371,7 +372,7 @@ window.JP = window.JP || {};
           press(n) {
             amp = Math.min(max, amp + deg(I.swingPush));
             g.fx.sfx('whoosh');
-            if (n <= 3) g.say(n === 1 ? 'Push!' : n === 2 ? 'Higher!' : 'Wheee!', 1);
+            if (n <= 3) g.chat(n === 1 ? 'Push!' : n === 2 ? 'Higher!' : 'Wheee!', 1);
           },
           award: () => g.finish(def, 'swings', g.cfg.activities.activityStars),
           tick(dt) {
@@ -383,7 +384,7 @@ window.JP = window.JP || {};
             g.kid.pitch = sw.angle;
             g.kid.state = 'swing';
             const sign = Math.sign(Math.cos(phase));
-            if (sign !== lastSign && sign < 0 && amp > max * 0.55) { g.fx.beep(600, 0.2, { type: 'sine', slideTo: 900, volume: 0.07 }); if (Math.random() < 0.5) g.say('Wheee!', 1); }
+            if (sign !== lastSign && sign < 0 && amp > max * 0.55) { g.fx.beep(600, 0.2, { type: 'sine', slideTo: 900, volume: 0.07 }); if (Math.random() < 0.5) g.chat('Wheee!', 1); }
             lastSign = sign;
           },
           still: () => amp < deg(3),
@@ -401,7 +402,7 @@ window.JP = window.JP || {};
         step.path(g, () => [here(g), seatFeet(g, def.seat)], { speed: 0.8, pose: 'sit', heading: def.heading }),
         step.wait(g, g.cfg.activities.benchTime * (g.npc ? rand(1, 2.5) : 1), 'sit', {
           interruptible: true,
-          start: () => { g.kid.heading = def.heading; g.say(pick(["Ahh, let's sit and rest.", 'What a nice bench!', 'Sitting down. Ahh.']), 2); },
+          start: () => { g.kid.heading = def.heading; g.chat(pick(['Ahh, a rest.', 'A nice bench!']), 2); },
           tick: (t, dt) => { if (!g.npc && Math.random() < dt * 0.35) g.fx.animal('bird'); },
         }),
         step.call(() => turns.release(def, g.kid)),
@@ -418,7 +419,7 @@ window.JP = window.JP || {};
         step.walkTo(g, def.approach),
         step.claim(g, def),
         step.path(g, () => [here(g), seatFeet(g, def.seat, 0.02)], { speed: 0.9, pose: 'ride', heading: def.heading }),
-        step.call(() => { g.fx.animal(def.sound || 'alligator'); g.say('Hello crocodile!', 2); }),
+        step.call(() => { g.fx.animal(def.sound || 'alligator'); g.chat('Hello crocodile!', 2); }),
         playStep(g, {
           prompt: { key: 'action', text: 'Press SPACE: snap, snap!', speak: 'Press the space bar to make the crocodile snap!', auto: [3, 6] },
           goal: I.crocSnaps,
@@ -454,7 +455,7 @@ window.JP = window.JP || {};
       return [
         step.walkTo(g, def.approach),
         step.claim(g, def),
-        step.call(() => { g.kid.heading = def.along; g.fx.animal(def.sound || 'alligator'); g.say('Hello crocodile! Let\'s hop on his bumps!', 2); }),
+        step.call(() => { g.kid.heading = def.along; g.fx.animal(def.sound || 'alligator'); g.chat('Hello crocodile!', 2); }),
         {
           interruptible: true,
           prompt: P_HOP,
@@ -517,7 +518,7 @@ window.JP = window.JP || {};
           },
           update(dt) { stuck += dt; return g.walkToward(target, dt) < 0.12 || stuck > 2; },
         },
-        step.call(() => { look(); g.say(pick(['Nice kitty!', 'Soft kitty!', `Hello, ${c.name}!`, 'Pat pat, kitty!']), 2); }),
+        step.call(() => { look(); g.chat(pick(['Nice kitty!', 'Soft kitty!', `Hello, ${c.name}!`]), 2); }),
         {
           start() { t = 0; meows = 0; },
           update(dt) {
@@ -545,14 +546,14 @@ window.JP = window.JP || {};
           update(dt) { stuck += dt; const p = car.doorPoint(); return g.walkToward([p[0], p[2]], dt) < 0.25 || stuck > 5; },
         },
         step.path(g, () => [here(g), seatFeet(g, car.seatPoint(), 0)], { speed: 1.2, pose: 'sit', heading: car.heading }),
-        step.call(() => { car.driver = g.kid; g.say(pick(['Vroom vroom! Let\'s drive!', 'Beep beep! Here we go!']), 2); g.fx.beep(220, 0.25, { type: 'sawtooth', slideTo: 330, volume: 0.05 }); }),
+        step.call(() => { car.driver = g.kid; g.chat(pick(['Vroom vroom!', 'Beep beep!']), 2); g.fx.beep(220, 0.25, { type: 'sawtooth', slideTo: 330, volume: 0.05 }); }),
         {
           free: true, drive: true, interruptible: false,
           prompt: g.npc ? null : P_DRIVE,
           onKey(code, down, repeat) {
             if (!down || repeat) return false;
             if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') { exit = true; return true; }
-            if (/^(Key|Digit)/.test(code) && code !== 'KeyV' && code !== 'KeyT') { car.honk(); return true; } // beep beep!
+            if (/^(Key|Digit)/.test(code) && code !== 'KeyV' && code !== 'KeyC' && code !== 'KeyT') { car.honk(); return true; } // beep beep! (V / C = the view, T = time of day)
             return false;
           },
           start() { t = 0; exit = false; target = null; stuck = 0; npcTime = g.npc ? rand(C.npcDrive[0], C.npcDrive[1]) : Infinity; },
@@ -613,12 +614,15 @@ window.JP = window.JP || {};
           return F.phase === 'idle';
         },
       };
+      let there = false;
       return [
-        { // the flag is still going up (or its name is being called): not yet!
+        { // walk there; a name still being called out? wait for it (a moment), then play
           update(dt) {
             if (!F) return 'stop';
-            if (F.locked()) { g.say(pick(g.cfg.flags.waitLines), 2); return 'stop'; }
-            return walk.update(dt);
+            if (!there) there = walk.update(dt) === true;
+            if (!there) return false;
+            if (F.locked()) { g.kid.state = 'idle'; g.kid.heading = def.heading; return false; }
+            return true;
           },
         },
         step.claim(g, def),
@@ -731,7 +735,7 @@ window.JP = window.JP || {};
         step.claim(g, def),
         step.call(() => { r.busy = true; }),
         step.path(g, () => [here(g), seatFeet(g, seatWorld(), 0.02)], { speed: 0.9, pose: 'rider', heading: def.heading }),
-        step.call(() => g.say('Rock and roll!', 2)),
+        step.call(() => g.chat('Rock and roll!', 2)),
         playStep(g, {
           kinds: ['left', 'right'],
           prompt: { key: 'leftright', text: 'Press LEFT and RIGHT to rock!', speak: 'Press left and right to rock!', auto: [6, 10] },
@@ -768,7 +772,7 @@ window.JP = window.JP || {};
       return [
         step.walkTo(g, [tr.x, tr.z]),
         step.claim(g, def),
-        step.call(() => g.say('Bouncy bouncy!', 1)),
+        step.call(() => g.chat('Bouncy bouncy!', 1)),
         playStep(g, {
           prompt: { key: 'action', text: 'Press SPACE to bounce!', speak: 'Press the space bar to bounce!', auto: [5, 9] },
           goal: A.bounces,
@@ -815,10 +819,10 @@ window.JP = window.JP || {};
       for (let k = 0; k <= loop.length; k++) lap.push(loop[(i0 + k) % loop.length].slice());
       return [
         step.walkTo(g, [lap[0][0], lap[0][2]]),
-        step.call(() => g.say('Run run run!', 2)),
+        step.call(() => g.chat('Run run run!', 2)),
         step.path(g, lap.map(p => ground(g, p)), {
           speed: g.cfg.meenu.runSpeed * g.speedScale() * (g.npc ? rand(0.45, 0.7) : 1), pose: 'run', interruptible: true, // arrows take over mid-lap
-          onPoint: i => { if (i === Math.round(lap.length / 2)) g.say('Halfway! Keep going!', 1); },
+          onPoint: i => { if (i === Math.round(lap.length / 2)) g.chat('Halfway!', 1); },
         }),
         step.call(() => g.finish(def, 'laps', g.cfg.activities.lapStars, true)),
         step.wait(g, 1.4, 'cheer'),
@@ -835,7 +839,7 @@ window.JP = window.JP || {};
           prompt: { key: 'action', text: 'Press SPACE to spin the wheel!', speak: 'Press the space bar to spin the wheel!', auto: [2, 5] },
           goal: I.spinGoal,
           doneAfter: 2.5,
-          press(n) { def.spinner.speed = Math.min(22, def.spinner.speed + 8); g.fx.sfx('twinkle'); if (n === 1) g.say('Round and round!', 1); },
+          press(n) { def.spinner.speed = Math.min(22, def.spinner.speed + 8); g.fx.sfx('twinkle'); if (n === 1) g.chat('Round and round!', 1); },
           award: () => g.finish(def, 'spins', 1),
           tick() { g.kid.state = 'wave'; g.kid.heading = def.heading; },
         }),
@@ -851,7 +855,7 @@ window.JP = window.JP || {};
       return [
         step.walkTo(g, def.approach),
         step.claim(g, def, s => { slot = s; }),
-        step.call(() => g.say('Into the pool!', 2)),
+        step.call(() => g.chat('Into the pool!', 2)),
         step.path(g, () => [here(g)].concat(def.climb), {
           speed: g.cfg.meenu.climbSpeed, pose: 'climb',
           press: { kind: 'up', per: I.climbPerPress, max: I.climbMaxStore },
@@ -873,7 +877,7 @@ window.JP = window.JP || {};
               def.splash.at = [g.kid.pos[0] + Math.sin(g.kid.heading) * 0.35, def.waterY, g.kid.pos[2] + Math.cos(g.kid.heading) * 0.35];
               g.fx.sfx('whoosh');
               g.fx.beep(420, 0.14, { type: 'sine', slideTo: 140, volume: 0.12 });
-              if (splashes <= 3 || Math.random() < 0.3) g.say(pick(['Splash!', 'Splish splash!', 'Wheee, water!', 'Splashy splash!']), 1);
+              if (splashes <= 3 || Math.random() < 0.3) g.chat(pick(['Splash!', 'Splish splash!']), 1);
               if (!awarded && splashes >= I.splashGoal) { awarded = true; g.finish(def, 'splashes', g.cfg.activities.activityStars); }
             }
             if (g.input.take('down')) return true;
@@ -886,7 +890,7 @@ window.JP = window.JP || {};
           g.kid.pos = ground(g, def.exits[slot % def.exits.length]);
           g.kid.heading = Math.atan2(g.kid.pos[0] - def.marker[0], g.kid.pos[2] - def.marker[2]);
           g.fx.sfx('pop');
-          g.say(pick(['Out we pop!', 'Bye bye, pool!', 'All wet! Hee hee!']), 2);
+          g.chat(pick(['Out we pop!', 'Bye bye, pool!']), 2);
         }),
         step.wait(g, 0.8, 'cheer'),
       ];
@@ -1034,7 +1038,7 @@ window.JP = window.JP || {};
         step.walkTo(g, def.approach),
         step.claim(g, def, s => { seat = s; }),
         step.path(g, () => [here(g), seatFeet(g, seatWorld(), 0.03)], { speed: 0.9, pose: 'sit' }),
-        step.call(() => g.say('All aboard!', 2)),
+        step.call(() => g.chat('All aboard!', 2)),
         playStep(g, {
           prompt: { key: 'action', text: 'Press SPACE to spin!', speak: 'Press the space bar to spin the merry-go-round!', auto: [3, 6] },
           goal: I.merryGoal,
@@ -1042,7 +1046,7 @@ window.JP = window.JP || {};
           press(n) {
             mg.speed = Math.min(I.merryMax, mg.speed + I.merryPush);
             g.fx.sfx('whoosh');
-            if (n === 1) g.say('Round and round we go!', 1);
+            if (n === 1) g.chat('Round and round!', 1);
           },
           award: () => g.finish(def, 'merry', g.cfg.activities.activityStars),
           tick(dt) {

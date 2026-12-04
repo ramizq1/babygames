@@ -6,9 +6,13 @@
    - ◀ ▶ choose, SPACE = this one (or click a flag).
    - Not that one? A soft "boop", that card greys out and the voice says which
      country it was. The right one goes up the pole quickly (the old flag comes
-     down first), she gets a star, and the country's name is called out twice
-     at full volume, a moment apart. Until that's over the game can't start
-     again (the bubble shows ⏳). It all takes about 5 seconds.
+     down first), the country's name is called out twice at full volume (the
+     first time while the flag is going up), and she gets a star at the top.
+     Until that's over the game can't start again (the bubble shows ⏳). It all
+     takes about 2.5 seconds (5.6 before v3.3): she can play again as soon as
+     the second call-out starts (flags.openDuringLastCall), and the next
+     question is said when the name has finished. SPACE pressed meanwhile starts
+     the next flag question straight away.
    - SPACE can't pick for a moment after the flags show (flags.chooseDelay), so a
      quick double press at the pole doesn't pick the middle flag by accident.
    The flag on the pole is a waving 3D cloth with the picture on it. The pictures
@@ -168,12 +172,17 @@ window.JP = window.JP || {};
     }
     ask() {
       this.idle = 0;
+      if (this.talking) { this.askWhenQuiet = true; return; } // the name is still being called out: right after it
+      this.askWhenQuiet = false;
       this.env.say(fill(pick(this.C.askLines), { name: this.round.target.say }), 3);
     }
     /** A key while she's at the pole. True = the flag game used it. */
     key(code, repeat) {
       const go = code === 'Space' || code === 'Enter' || code === 'NumpadEnter';
-      if (this.phase !== 'ask') return go; // the flag is going up: Space does nothing, the arrows walk away
+      if (this.phase !== 'ask') { // the flag is going up: Space asks for the next one (straight after), the arrows walk away
+        if (go && !repeat) { if (this.locked()) this.again = true; else this.begin(); } // (idle: she's still here, play on)
+        return go;
+      }
       const L = code === 'ArrowLeft' || code === 'KeyA', R = code === 'ArrowRight' || code === 'KeyD';
       if (L || R) { if (!repeat) this.move(L ? -1 : 1, true); return true; }
       if (go) { if (!repeat && this.time - (this.openedAt || 0) >= (this.C.chooseDelay || 0)) this.choose(this.sel); return true; }
@@ -238,6 +247,9 @@ window.JP = window.JP || {};
       this.phase = 'idle';
       this.round = null;
       this.next = null;
+      this.again = false;
+      this.talking = false;
+      this.askWhenQuiet = false;
     }
     /** The middle of the flag (world), for the stars to fly from. */
     flagCenter() {
@@ -275,34 +287,50 @@ window.JP = window.JP || {};
         this.t = 0;
         this.note = 0;
         this.waitPic = 0;
+        this.calls = 0;
+        this.talking = false;
+        this.callAt = C.callWhileRaising === false ? Infinity : this.time + (C.firstCallAfter || 0);
       } else if (this.phase === 'raise') {
+        if (!this.talking && this.calls === 0 && this.time >= this.callAt) this.callOut();
         if (!this.ready && (this.waitPic += dt) < 2) this.t = 0; // wait (2 s at most) for the picture
         this.h = Math.min(1, this.t / (C.raiseTime || 3.6));
         // a little tune that climbs with the flag
         const notes = C.raiseNotes || ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'];
         const k = Math.min(notes.length, Math.floor(this.h * notes.length + 0.5));
         while (this.note < k) { this.env.beep(notes[this.note], 0.16, { type: 'triangle', volume: 0.09 }); this.note++; }
-        if (this.h >= 1) { // at the top: a star, then the name, twice
+        if (this.h >= 1) { // at the top: a star, and the name (again)
           this.phase = 'call';
           this.t = 0;
-          this.calls = 0;
-          this.callAt = C.firstCallAfter !== undefined ? C.firstCallAfter : 0.5;
-          this.talking = false;
+          if (this.calls === 0 && !this.talking) this.callAt = this.time + (C.firstCallAfter || 0);
           if (this.env.keepFlag) this.env.keepFlag(this.shown.code);
           if (this.env.onRight) this.env.onRight(this.shown, this.flagCenter());
         }
       } else if (this.phase === 'call') {
-        if (!this.talking && this.t >= this.callAt) {
-          if (this.calls >= 2) { this.phase = 'idle'; this.next = null; this.round = null; }
-          else {
-            this.talking = true;
-            this.calls++;
-            const done = () => { this.talking = false; this.callAt = this.t + (this.calls >= 2 ? 0 : (C.callGap || 2)); };
-            Promise.resolve(this.env.announce(cap(this.shown.name) + '!')).then(done, done);
-          }
+        const total = C.calls || 2;
+        if (!this.talking && this.time >= this.callAt && this.calls < total) this.callOut();
+        // over (or the last call-out has started and the game may open meanwhile): she can play again
+        if (this.calls >= total && (!this.talking || C.openDuringLastCall !== false)) {
+          this.phase = 'idle'; this.next = null; this.round = null;
+          // SPACE was pressed meanwhile and she's still here: the next question at once
+          if (this.again && (!this.env.playing || this.env.playing())) { this.again = false; this.begin(); }
+          this.again = false;
         }
       }
       this.updateCloth(night || 0);
+    }
+
+    /** Call the country's name out loud (env.announce); the next one callGap seconds after it's said. */
+    callOut() {
+      const C = this.C, me = this.shown;
+      this.talking = true;
+      this.calls++;
+      const done = () => {
+        if (this.shown !== me || !this.talking) return; // (reset meanwhile)
+        this.talking = false;
+        this.callAt = this.time + (this.calls >= (C.calls || 2) ? 0 : (C.callGap || 0));
+        if (this.askWhenQuiet && this.phase === 'ask' && this.round) this.ask(); // the next question waited for the name
+      };
+      Promise.resolve(this.env.announce(cap(me.name) + '!')).then(done, done);
     }
 
     /** The cloth waves from the pole: a grid rebuilt every frame (it's small). */
